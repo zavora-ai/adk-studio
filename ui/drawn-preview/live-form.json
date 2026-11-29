@@ -1,0 +1,130 @@
+{
+  "actions": [
+    {
+      "args": {
+        "amount": {
+          "path": "/amount"
+        },
+        "reason": {
+          "path": "/reason"
+        }
+      },
+      "id": "submit_refund",
+      "label": "Request refund",
+      "tool": "issue_refund"
+    }
+  ],
+  "catalogId": "https://adk-rust.com/a2ui/catalogs/forms/1.0/catalog.json",
+  "kind": "form",
+  "messages": [
+    {
+      "createSurface": {
+        "catalogId": "https://adk-rust.com/a2ui/catalogs/forms/1.0/catalog.json",
+        "surfaceId": "form-refund-request"
+      },
+      "version": "v0.9.1"
+    },
+    {
+      "updateComponents": {
+        "components": [
+          {
+            "child": "body",
+            "component": "Card",
+            "id": "root"
+          },
+          {
+            "component": "Text",
+            "id": "title",
+            "text": "Refund request",
+            "variant": "h3"
+          },
+          {
+            "component": "Text",
+            "id": "description",
+            "text": "Sorry your mug arrived broken. Enter the refund amount and send your request."
+          },
+          {
+            "checks": [
+              {
+                "condition": {
+                  "args": {
+                    "value": {
+                      "path": "/amount"
+                    }
+                  },
+                  "call": "required"
+                },
+                "message": "Fill this in"
+              }
+            ],
+            "component": "TextField",
+            "id": "field-amount",
+            "label": "Refund amount ($)",
+            "value": {
+              "path": "/amount"
+            },
+            "variant": "number"
+          },
+          {
+            "component": "TextField",
+            "id": "field-reason",
+            "label": "Reason",
+            "value": {
+              "path": "/reason"
+            },
+            "variant": "longText"
+          },
+          {
+            "component": "Text",
+            "id": "action-submit_refund-label",
+            "text": "Request refund"
+          },
+          {
+            "action": {
+              "event": {
+                "name": "submit_refund"
+              }
+            },
+            "child": "action-submit_refund-label",
+            "component": "Button",
+            "id": "action-submit_refund",
+            "variant": "primary"
+          },
+          {
+            "children": [
+              "action-submit_refund"
+            ],
+            "component": "Row",
+            "id": "actions"
+          },
+          {
+            "children": [
+              "title",
+              "description",
+              "field-amount",
+              "field-reason",
+              "actions"
+            ],
+            "component": "Column",
+            "id": "body"
+          }
+        ],
+        "surfaceId": "form-refund-request"
+      },
+      "version": "v0.9.1"
+    },
+    {
+      "updateDataModel": {
+        "surfaceId": "form-refund-request",
+        "value": {
+          "amount": "",
+          "reason": "Mug arrived broken"
+        }
+      },
+      "version": "v0.9.1"
+    }
+  ],
+  "surfaceId": "form-refund-request",
+  "title": "Refund request",
+  "version": 1
+}

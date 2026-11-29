@@ -1,0 +1,248 @@
+/* Ported from the prototype rather than re-authored.
+ *
+ * Every rule below is the prototype's, with only two mechanical changes: the
+ * `data-ok="0"` availability attribute becomes `.unavailable` to match how the
+ * React tiles render it, and `.pt` is `.ptile` because that name was already
+ * taken. Reconstructing these from their intent is what lost them in the first
+ * place.
+ */
+
+/* ---- menu bar ---- */
+.menus { display: flex; gap: 1px; position: relative; }
+.mbtn {
+  background: none; border: 0; color: var(--text-primary); font-size: 13px; padding: 5px 9px;
+  border-radius: 6px; cursor: pointer;
+}
+.mbtn:hover, .mbtn[aria-expanded='true'] { background: var(--bg-primary); }
+.mpop {
+  position: absolute; top: 100%; margin-top: 4px; min-width: 224px; z-index: 30;
+  background: var(--surface-panel); border: 1px solid var(--border-default); border-radius: 8px;
+  box-shadow: var(--shadow-lg); padding: 4px;
+}
+.mitem {
+  width: 100%; text-align: left; background: none; border: 0; color: var(--text-primary);
+  font-size: 13px; padding: 7px 10px; border-radius: 6px; cursor: pointer;
+  display: flex; align-items: center; gap: 9px;
+}
+.mitem:hover { background: var(--bg-primary); }
+.mitem .kb {
+  margin-left: auto; font-size: 10.5px; color: var(--text-muted); font-family: var(--mono);
+}
+.mitem[disabled] { opacity: 0.4; cursor: not-allowed; }
+.mitem[disabled]:hover { background: none; }
+.mdiv { height: 1px; background: var(--border-default); margin: 4px 6px; }
+
+/* ---- palette taxonomy ----
+   Thirteen categories always on screen. Inline group headers cost 260px of a
+   560px column; as chips they cost about 56px, which is the entire reason these
+   exist rather than the headers alone. */
+.pfil {
+  display: flex; flex-wrap: wrap; gap: 3px; padding: 8px 9px;
+  border-bottom: 1px solid var(--border-default); flex: none;
+}
+.pf {
+  font-size: 10.5px; padding: 3px 7px; border-radius: 11px;
+  border: 1px solid var(--border-default); background: var(--bg-primary);
+  color: var(--text-secondary); cursor: pointer; display: inline-flex; gap: 4px; align-items: center;
+}
+.pf:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+.pf[aria-pressed='true'] {
+  background: var(--accent-primary); border-color: var(--accent-primary); color: var(--on-accent);
+}
+.pf .c { font-size: 9px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.pf .nd { width: 5px; height: 5px; border-radius: 50%; background: var(--accent-primary); }
+.pf[aria-pressed='true'] .nd { background: #fff; }
+
+/* ---- palette tiles: grid by default, list on request ---- */
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 7px 9px 4px; }
+.pgrid .ptile .tg { display: none; }
+.pgrid.list { grid-template-columns: 1fr; }
+.pgrid.list .ptile { grid-template-columns: 22px 1fr auto; }
+.pgrid.list .ptile .nm { -webkit-line-clamp: 1; white-space: nowrap; }
+.pgrid.list .ptile .tg {
+  display: block; font-size: 10px; color: var(--text-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 104px;
+}
+.pgrid.list .ptile.unavailable .tg { color: var(--accent-error); }
+.pgrid.list .ptile.unavailable.soon .tg { color: var(--text-muted); }
+.pgrid .ptile {
+  display: grid; grid-template-columns: 22px 1fr; gap: 7px; align-items: center;
+  padding: 6px 8px 6px 6px; border-radius: 7px; cursor: grab;
+  border: 1px solid transparent; background: var(--bg-primary); min-width: 0;
+}
+.pgrid .ptile:hover { border-color: var(--accent-primary); box-shadow: var(--shadow-sm); }
+.pgrid .ptile .ic {
+  width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center;
+  font-size: 11px; color: #fff;
+}
+.pgrid .ptile .nm {
+  font-size: 11px; font-weight: 500; line-height: 1.2; min-width: 0;
+  overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+.pgrid .ptile.unavailable { opacity: 0.34; cursor: not-allowed; }
+.pgrid .ptile.unavailable .ic { filter: grayscale(1); }
+.pgrid .ptile.isnew { position: relative; }
+.pgrid .ptile.isnew::after {
+  content: ''; position: absolute; top: 6px; right: 6px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--accent-primary);
+}
+/* The tile grid scrolls inside the panel; the panel itself does not grow. */
+.ghead {
+  grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; background: var(--surface-panel);
+  padding: 9px 0 3px; font-size: 9.5px; letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--text-muted); font-weight: 700;
+}
+
+/* ---- view toggle + hide guide ---- */
+.vt { display: inline-flex; gap: 2px; margin-left: auto; }
+.vt button {
+  width: 22px; height: 20px; border: 1px solid var(--border-default); background: var(--bg-primary);
+  color: var(--text-muted); border-radius: 5px; cursor: pointer; font-size: 11px; line-height: 1;
+}
+.vt button[aria-pressed='true'] {
+  border-color: var(--accent-primary); color: var(--accent-primary); background: var(--accent-wash);
+}
+.gtog {
+  background: none; border: 0; font: inherit; font-size: 10px; color: var(--text-muted);
+  cursor: pointer; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700;
+  padding: 0 6px 0 0;
+}
+.gtog:hover { color: var(--accent-primary); }
+
+/* ---- minimap + zoom dock ----
+   `bottom: 200px` clears the bottom dock, as in the prototype
+   until that dock exists. */
+.mmap {
+  position: absolute; right: 12px; bottom: calc(var(--dock-h, 172px) + 28px); width: 168px; height: 110px;
+  background: var(--surface-panel); border: 1px solid var(--border-default);
+  border-radius: 6px; box-shadow: var(--shadow-md); overflow: hidden; z-index: 5;
+}
+.mmap svg { width: 100%; height: 100%; display: block; }
+.ctrls {
+  position: absolute; left: 12px; bottom: calc(var(--dock-h, 172px) + 28px); display: flex; flex-direction: column;
+  background: var(--controls-bg); border: 1px solid var(--controls-border); border-radius: 6px;
+  overflow: hidden; box-shadow: var(--shadow-md); z-index: 5;
+}
+.ctrls button {
+  width: 28px; height: 28px; border: 0; border-bottom: 1px solid var(--border-default);
+  background: var(--controls-bg); color: var(--text-secondary); cursor: pointer;
+  font-size: 14px; line-height: 1;
+}
+.ctrls button:last-child { border-bottom: 0; }
+.ctrls button:hover { background: var(--bg-primary); color: var(--accent-primary); }
+
+/* ---- build pill ----
+   #22c55e and #ef4444 are literal in the prototype because they are semantic:
+   a green that turned teal in dark would stop meaning "passed". */
+.bpill {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600;
+  padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border-default);
+  background: var(--bg-secondary); color: var(--text-muted); cursor: default;
+}
+.bpill.building { background: var(--accent-primary); color: var(--on-accent); border-color: transparent; cursor: pointer; }
+.bpill.success { background: #22c55e; color: #fff; border-color: transparent; cursor: pointer; }
+.bpill.error { background: #ef4444; color: #fff; border-color: transparent; cursor: pointer; }
+.bpill .sp { display: inline-block; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* The bottom dock, ported from the prototype. Always present: it is about the
+   run rather than the selection, so hiding it would make Tests reachable only
+   through a menu. */
+.dock {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--dock-h, 172px);
+  background: var(--surface-panel); border-top: 1px solid var(--border-default);
+  display: flex; flex-direction: column; z-index: 6;
+}
+.dtabs { display: flex; padding: 0 9px; border-bottom: 1px solid var(--border-default); flex: none; }
+.dtab {
+  background: none; border: 0; border-bottom: 2px solid transparent;
+  color: var(--text-secondary); font-size: 12.5px; font-weight: 600;
+  padding: 8px 11px; cursor: pointer;
+}
+.dtab:hover { color: var(--text-primary); }
+.dtab[aria-selected='true'] { color: var(--accent-primary); border-bottom-color: var(--accent-primary); }
+.dtab .count { font-size: 9.5px; padding: 1px 5px; border-radius: 20px;
+  border: 1px solid currentColor; margin-left: 5px; }
+/* The tip line lies over the dock's last 28px, so the body stops short of it:
+   otherwise the bottom row of every tab (the Console's Send button, the last
+   test case) sits under the tip. */
+.dbody { overflow: auto; padding: 10px 12px 38px; flex: 1; min-height: 0; }
+
+/* The tip line, under the dock. */
+.tip {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 7;
+  padding: 6px 12px; background: var(--bg-primary);
+  border-top: 1px solid var(--border-default);
+  font-size: 11.5px; color: var(--text-secondary);
+}
+.tip b { color: var(--text-primary); }
+
+/* ---------- Tests for file projects ---------- */
+.pt { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.pt-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 8px; }
+.pt-summary { flex: 1; min-width: 180px; font-size: 12.5px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pt-summary em { font-style: normal; font-weight: 400; color: var(--text-secondary); }
+.pt-summary.pass { color: var(--accent-success); }
+.pt-summary.fail { color: var(--accent-error); }
+.pt-summary.skip { color: var(--accent-warning); }
+.pt-summary.running { font-weight: 500; color: var(--text-secondary); }
+.pt-actions { display: flex; gap: 7px; }
+.pt-actions .btn, .pt-add .btn { display: inline-flex; align-items: center; gap: 5px; }
+.pt-failure { margin-bottom: 8px; padding: 7px 10px; border-radius: 7px; font-size: 12px;
+  border: 1px solid var(--accent-error); color: var(--accent-error); background: var(--bg-primary); }
+.pt-empty { padding: 14px 4px; max-width: 620px; }
+.pt-empty b { font-size: 13px; }
+.pt-empty code { font-family: var(--mono); font-size: 11px; }
+.pt-add { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.pt-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(220px, 34%) minmax(0, 1fr); gap: 12px; }
+.pt-list, .pt-detail { min-height: 0; overflow-y: auto; }
+.pt-suite { margin-bottom: 8px; }
+.pt-suite-head { display: flex; align-items: center; gap: 6px; padding: 2px 2px 4px; font-size: 10.5px;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+.pt-suite-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-icon { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 1px solid transparent;
+  background: none; color: var(--text-secondary); cursor: pointer; }
+.pt-icon:hover { border-color: var(--border-default); color: var(--text-primary); }
+.pt-case { display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: start; padding: 7px 8px; margin-bottom: 4px;
+  border-radius: 8px; border: 1px solid var(--border-default); background: var(--bg-primary); color: inherit; cursor: pointer; font: inherit; }
+.pt-case:hover { border-color: var(--accent-primary); }
+.pt-case.on { border-color: var(--accent-primary); box-shadow: inset 2px 0 0 var(--accent-primary); }
+.pt-case-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.pt-case-text b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-in { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
+.pt-why { color: var(--accent-error); font-size: 11.5px; }
+.pt-tag { align-self: flex-start; font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 6px;
+  border-radius: 20px; border: 1px solid var(--accent-error); color: var(--accent-error); }
+.pt-mark { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px solid var(--border-default); color: #fff; }
+.pt-mark.pass { background: var(--accent-success); border-color: var(--accent-success); }
+.pt-mark.fail { background: var(--accent-error); border-color: var(--accent-error); }
+.pt-mark.skip { background: var(--accent-warning); border-color: var(--accent-warning); }
+.pt-untested { display: flex; align-items: center; gap: 6px; width: 100%; padding: 7px 8px; border-radius: 8px; font: inherit; font-size: 12px;
+  border: 1px dashed var(--border-default); background: none; color: var(--text-secondary); cursor: pointer; text-align: start; }
+.pt-untested span { margin-inline-start: auto; font-size: 10.5px; color: var(--accent-warning); }
+.pt-untested:hover { border-color: var(--accent-primary); color: var(--text-primary); }
+.pt-reason { font-size: 11.5px; color: var(--accent-warning); padding: 0 2px 5px; }
+.pt-detail-head { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.pt-name { flex: 1; min-width: 0; font: inherit; font-size: 13px; font-weight: 600; padding: 5px 8px; border-radius: 7px;
+  border: 1px solid transparent; background: none; color: var(--text-primary); }
+.pt-name:hover, .pt-name:focus { border-color: var(--border-default); background: var(--bg-primary); outline: none; }
+.pt-name:focus { border-color: var(--accent-primary); }
+.pt-verdict { display: flex; flex-direction: column; gap: 3px; padding: 7px 10px; margin-bottom: 9px; border-radius: 7px;
+  font-size: 12px; border: 1px solid var(--border-default); background: var(--bg-primary); }
+.pt-verdict.fail { border-color: var(--accent-error); }
+.pt-verdict.fail b { color: var(--accent-error); }
+.pt-verdict.skip { border-color: var(--accent-warning); }
+.pt-verdict.skip b { color: var(--accent-warning); }
+.pt-verdict.pass { border-color: var(--accent-success); }
+.pt-verdict.pass b { color: var(--accent-success); }
+.pt-out { color: var(--text-secondary); }
+.pt-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.pt-fields .field { margin-bottom: 9px; }
+.pt-fields textarea { min-height: 54px; }
+@media (max-width: 760px) {
+  .pt-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .pt-list, .pt-detail { overflow: visible; }
+  .pt-fields { grid-template-columns: minmax(0, 1fr); }
+}

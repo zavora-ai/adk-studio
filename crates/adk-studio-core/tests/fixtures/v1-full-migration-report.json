@@ -1,0 +1,18 @@
+{
+  "source_kind": "studio_v1",
+  "source_version": "2.0",
+  "can_commit": false,
+  "mapped_count": 33,
+  "transformed_count": 22,
+  "blocker_count": 49,
+  "blocker_codes": [
+    "canonical.reference.dangling",
+    "canonical.workflow.node_unreachable",
+    "migration.custom_agent_source_missing",
+    "migration.plaintext_credentials",
+    "migration.tool_adapter_unresolved",
+    "migration.tool_agent_requires_adapter",
+    "migration.tool_reference_unresolved",
+    "migration.unmapped_executable_field"
+  ]
+}

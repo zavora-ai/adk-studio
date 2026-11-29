@@ -1,0 +1,539 @@
+{
+  "name": "adk-studio",
+  "displayName": "ADK Studio",
+  "description": "Build adk-rust agents on a canvas inside VS Code: a visual editor for studio.project.json, Studio findings as diagnostics, and Studio tools for coding agents.",
+  "version": "3.0.0",
+  "publisher": "zavora-ai",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zavora-ai/adk-studio.git",
+    "directory": "extension"
+  },
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "categories": [
+    "AI",
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "adk",
+    "adk-rust",
+    "agents",
+    "rust",
+    "mcp",
+    "workflow"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "workspaceContains:**/studio.project.json",
+    "onCustomEditor:adkStudio.canvas",
+    "onView:adkStudio.projects",
+    "onWalkthrough:adkStudio.getStarted",
+    "onView:adkStudio.room",
+    "onChatParticipant:adk-studio.studio"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode ADK Studio does not start its server or register agent tools, so the canvas, project list and diagnostics are unavailable. studio.project.json can still be edited as text.",
+      "restrictedConfigurations": [
+        "adkStudio.binaryPath"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "ADK Studio runs a local server over a folder on disk."
+    }
+  },
+  "contributes": {
+    "configuration": {
+      "title": "ADK Studio",
+      "properties": {
+        "adkStudio.binaryPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "Absolute path to the `adk-studio` binary. When empty, the extension uses a binary bundled with the extension if there is one, then `adk-studio` on `PATH`, then `~/.cargo/bin/adk-studio`. A leading `~` and `${workspaceFolder}` are expanded."
+        },
+        "adkStudio.startupTimeoutSeconds": {
+          "type": "number",
+          "default": 30,
+          "minimum": 5,
+          "maximum": 300,
+          "scope": "machine-overridable",
+          "description": "How long to wait for the Studio server to report that it is ready before giving up."
+        }
+      }
+    },
+    "customEditors": [
+      {
+        "viewType": "adkStudio.canvas",
+        "displayName": "ADK Studio Canvas",
+        "selector": [
+          {
+            "filenamePattern": "**/studio.project.json"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "adkStudio",
+          "title": "ADK Studio",
+          "icon": "media/studio.svg"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "adkStudioAgents",
+          "title": "ADK Studio",
+          "icon": "media/studio.svg"
+        }
+      ]
+    },
+    "views": {
+      "adkStudio": [
+        {
+          "id": "adkStudio.projects",
+          "name": "Projects",
+          "icon": "media/studio.svg",
+          "contextualTitle": "ADK Studio"
+        }
+      ],
+      "adkStudioAgents": [
+        {
+          "type": "webview",
+          "id": "adkStudio.room",
+          "name": "Agents",
+          "icon": "media/studio.svg",
+          "contextualTitle": "ADK Studio"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "adkStudio.projects",
+        "contents": "Open a folder to work with ADK Studio projects.\n[Open Folder](command:vscode.openFolder)",
+        "when": "adkStudio.viewState == noFolder"
+      },
+      {
+        "view": "adkStudio.projects",
+        "contents": "This workspace is in Restricted Mode. ADK Studio does not start its server until you trust the workspace. You can still edit studio.project.json as text.\n[Manage Workspace Trust](command:workbench.trust.manage)",
+        "when": "adkStudio.viewState == untrusted"
+      },
+      {
+        "view": "adkStudio.projects",
+        "contents": "The adk-studio binary was not found.\nInstall it with `cargo install adk-studio`, or point the extension at a binary you already have.\n[Select Studio Binary](command:adkStudio.selectBinary)\n[Check Setup](command:adkStudio.checkSetup)\n[Open the Setup Guide](command:adkStudio.getStarted)",
+        "when": "adkStudio.viewState == binaryMissing"
+      },
+      {
+        "view": "adkStudio.projects",
+        "contents": "Starting the Studio server...",
+        "when": "adkStudio.viewState == starting"
+      },
+      {
+        "view": "adkStudio.projects",
+        "contents": "The Studio server could not start. The log has the details.\n[Show Studio Log](command:adkStudio.showLog)\n[Restart Studio Server](command:adkStudio.restartServer)",
+        "when": "adkStudio.viewState == failed"
+      },
+      {
+        "view": "adkStudio.projects",
+        "contents": "There are no ADK Studio projects in this workspace yet. A project is a folder with a studio.project.json file.\n[New Project](command:adkStudio.newProject)",
+        "when": "adkStudio.viewState == ready"
+      }
+    ],
+    "commands": [
+      {
+        "command": "adkStudio.newProject",
+        "title": "New Project",
+        "category": "ADK Studio",
+        "icon": "$(add)"
+      },
+      {
+        "command": "adkStudio.addFromLibrary",
+        "title": "Add Agents from Library...",
+        "category": "ADK Studio",
+        "icon": "$(library)",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "adkStudio.openCanvas",
+        "title": "Open Canvas",
+        "category": "ADK Studio",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "adkStudio.openAsText",
+        "title": "Open as Text",
+        "category": "ADK Studio",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "adkStudio.compareWithLastCommit",
+        "title": "Compare with Last Commit (Canvas)",
+        "category": "ADK Studio",
+        "icon": "$(git-compare)"
+      },
+      {
+        "command": "adkStudio.openRoom",
+        "title": "Open Agent Sidebar",
+        "category": "ADK Studio",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "adkStudio.talkInSidebar",
+        "title": "Talk to This Agent",
+        "category": "ADK Studio",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "adkStudio.talkToAgent",
+        "title": "Talk to Agent in Terminal",
+        "category": "ADK Studio",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "adkStudio.checkProject",
+        "title": "Check Project",
+        "category": "ADK Studio",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "adkStudio.restartServer",
+        "title": "Restart Studio Server",
+        "category": "ADK Studio"
+      },
+      {
+        "command": "adkStudio.showLog",
+        "title": "Show Studio Log",
+        "category": "ADK Studio"
+      },
+      {
+        "command": "adkStudio.setProviderKey",
+        "title": "Set Provider Key",
+        "category": "ADK Studio"
+      },
+      {
+        "command": "adkStudio.setToolCredential",
+        "title": "Set Tool Server Credential",
+        "category": "ADK Studio"
+      },
+      {
+        "command": "adkStudio.openInBrowser",
+        "title": "Open in Browser",
+        "category": "ADK Studio",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "adkStudio.selectBinary",
+        "title": "Select Studio Binary...",
+        "category": "ADK Studio"
+      },
+      {
+        "command": "adkStudio.copyMcpConfig",
+        "title": "Copy MCP Configuration",
+        "category": "ADK Studio"
+      },
+      {
+        "command": "adkStudio.checkSetup",
+        "title": "Check Setup",
+        "category": "ADK Studio"
+      },
+      {
+        "command": "adkStudio.refresh",
+        "title": "Refresh Projects",
+        "category": "ADK Studio",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "adkStudio.getStarted",
+        "title": "Get Started",
+        "category": "ADK Studio"
+      },
+      {
+        "command": "adkStudio.revealFinding",
+        "title": "Show Finding in File",
+        "category": "ADK Studio"
+      },
+      {
+        "command": "adkStudio.fixWithBuilder",
+        "title": "Fix with the Builder",
+        "category": "ADK Studio"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "adkStudio.revealFinding",
+          "when": "false"
+        },
+        {
+          "command": "adkStudio.fixWithBuilder",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "adkStudio.newProject",
+          "when": "view == adkStudio.projects",
+          "group": "navigation@1"
+        },
+        {
+          "command": "adkStudio.refresh",
+          "when": "view == adkStudio.projects",
+          "group": "navigation@2"
+        },
+        {
+          "command": "adkStudio.openInBrowser",
+          "when": "view == adkStudio.projects",
+          "group": "1_studio@1"
+        },
+        {
+          "command": "adkStudio.setProviderKey",
+          "when": "view == adkStudio.projects",
+          "group": "1_studio@2"
+        },
+        {
+          "command": "adkStudio.copyMcpConfig",
+          "when": "view == adkStudio.projects",
+          "group": "1_studio@3"
+        },
+        {
+          "command": "adkStudio.restartServer",
+          "when": "view == adkStudio.projects",
+          "group": "2_server@1"
+        },
+        {
+          "command": "adkStudio.showLog",
+          "when": "view == adkStudio.projects",
+          "group": "2_server@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "adkStudio.openCanvas",
+          "when": "view == adkStudio.projects && viewItem == project",
+          "group": "inline@1"
+        },
+        {
+          "command": "adkStudio.openAsText",
+          "when": "view == adkStudio.projects && viewItem == project",
+          "group": "inline@2"
+        },
+        {
+          "command": "adkStudio.openCanvas",
+          "when": "view == adkStudio.projects && viewItem == project",
+          "group": "1_open@1"
+        },
+        {
+          "command": "adkStudio.openAsText",
+          "when": "view == adkStudio.projects && viewItem == project",
+          "group": "1_open@2"
+        },
+        {
+          "command": "adkStudio.openInBrowser",
+          "when": "view == adkStudio.projects && viewItem == project",
+          "group": "1_open@3"
+        },
+        {
+          "command": "adkStudio.checkProject",
+          "when": "view == adkStudio.projects && viewItem == project",
+          "group": "2_check@1"
+        },
+        {
+          "command": "adkStudio.openAsText",
+          "when": "view == adkStudio.projects && viewItem == problem",
+          "group": "inline@1"
+        },
+        {
+          "command": "adkStudio.newProject",
+          "when": "view == adkStudio.projects && viewItem == folder",
+          "group": "inline@1"
+        },
+        {
+          "command": "adkStudio.compareWithLastCommit",
+          "when": "view == adkStudio.projects && viewItem == project",
+          "group": "1_open@4"
+        },
+        {
+          "command": "adkStudio.talkToAgent",
+          "when": "view == adkStudio.projects && viewItem == project && isWorkspaceTrusted",
+          "group": "talk@2"
+        },
+        {
+          "command": "adkStudio.talkInSidebar",
+          "when": "view == adkStudio.projects && viewItem == project && isWorkspaceTrusted",
+          "group": "inline@3"
+        },
+        {
+          "command": "adkStudio.addFromLibrary",
+          "when": "view == adkStudio.projects && viewItem == project && isWorkspaceTrusted",
+          "group": "edit@1"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "adkStudio.openCanvas",
+          "when": "resourceFilename == studio.project.json && activeCustomEditorId != adkStudio.canvas && !isInDiffEditor",
+          "group": "navigation@1"
+        },
+        {
+          "command": "adkStudio.openAsText",
+          "when": "activeCustomEditorId == adkStudio.canvas",
+          "group": "navigation@1"
+        },
+        {
+          "command": "adkStudio.openInBrowser",
+          "when": "activeCustomEditorId == adkStudio.canvas",
+          "group": "navigation@2"
+        },
+        {
+          "command": "adkStudio.compareWithLastCommit",
+          "when": "resourceFilename == studio.project.json",
+          "group": "navigation@3"
+        },
+        {
+          "command": "adkStudio.talkToAgent",
+          "when": "resourceFilename == studio.project.json && isWorkspaceTrusted",
+          "group": "talk@1"
+        },
+        {
+          "command": "adkStudio.talkInSidebar",
+          "when": "resourceFilename == studio.project.json && isWorkspaceTrusted",
+          "group": "navigation@5"
+        }
+      ],
+      "scm/resourceState/context": [
+        {
+          "command": "adkStudio.compareWithLastCommit",
+          "when": "scmProvider == git && resourceFilename == studio.project.json",
+          "group": "inline"
+        },
+        {
+          "command": "adkStudio.compareWithLastCommit",
+          "when": "scmProvider == git && resourceFilename == studio.project.json",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "adkStudio.compareWithLastCommit",
+          "when": "resourceFilename == studio.project.json",
+          "group": "3_compare"
+        }
+      ]
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "adkStudio.mcp",
+        "label": "ADK Studio"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "adkStudio.getStarted",
+        "title": "Get started with ADK Studio",
+        "description": "Install the toolchain and the Studio binary, then build your first agent project on the canvas.",
+        "steps": [
+          {
+            "id": "rust",
+            "title": "Install the Rust toolchain",
+            "description": "ADK Studio builds agents on the adk-rust framework. You need Rust to install Studio with cargo and to build the projects it generates.\n[Check Setup](command:adkStudio.checkSetup)\n[Get Rust](https://rustup.rs)",
+            "media": {
+              "markdown": "media/walkthrough/rust.md"
+            },
+            "completionEvents": [
+              "onContext:adkStudio.hasRust"
+            ]
+          },
+          {
+            "id": "binary",
+            "title": "Install ADK Studio",
+            "description": "The extension runs the adk-studio binary over your workspace folder. Install it with cargo, or select a binary you already have.\n[Check Setup](command:adkStudio.checkSetup)\n[Select Studio Binary](command:adkStudio.selectBinary)",
+            "media": {
+              "markdown": "media/walkthrough/binary.md"
+            },
+            "completionEvents": [
+              "onContext:adkStudio.hasBinary"
+            ]
+          },
+          {
+            "id": "providerKey",
+            "title": "Add a provider key (optional)",
+            "description": "Live runs call a model provider. Scripted runs need no key, so you can skip this step and come back later.\n[Set Provider Key](command:adkStudio.setProviderKey)",
+            "media": {
+              "markdown": "media/walkthrough/provider-key.md"
+            },
+            "completionEvents": [
+              "onContext:adkStudio.hasProviderKey"
+            ]
+          },
+          {
+            "id": "project",
+            "title": "Create or open a project",
+            "description": "A project is a folder with studio.project.json and studio.layout.json. Create one, or open a folder that already has one.\n[New Project](command:adkStudio.newProject)\n[Open Folder](command:vscode.openFolder)",
+            "media": {
+              "markdown": "media/walkthrough/project.md"
+            },
+            "completionEvents": [
+              "onContext:adkStudio.hasProjects"
+            ]
+          },
+          {
+            "id": "agent",
+            "title": "Connect your coding agent",
+            "description": "Studio exposes its tools over MCP. Editors with MCP provider support pick them up automatically; for any other agent, copy the configuration.\n[Copy MCP Configuration](command:adkStudio.copyMcpConfig)",
+            "media": {
+              "markdown": "media/walkthrough/agent.md"
+            },
+            "completionEvents": [
+              "onContext:adkStudio.mcpRegistered",
+              "onCommand:adkStudio.copyMcpConfig"
+            ]
+          }
+        ]
+      }
+    ],
+    "configurationDefaults": {
+      "workbench.editorAssociations": {
+        "**/studio.project.json": "adkStudio.canvas"
+      }
+    },
+    "chatParticipants": [
+      {
+        "id": "adk-studio.studio",
+        "name": "studio",
+        "fullName": "ADK Studio",
+        "description": "Change your agents: the ADK Studio Builder edits the project file, and the canvas shows the change for review",
+        "isSticky": false
+      }
+    ]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "check": "npm run typecheck && npm run test && npm run build",
+    "vscode:prepublish": "npm run check && node esbuild.mjs --production",
+    "package": "vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/vscode": "~1.99.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

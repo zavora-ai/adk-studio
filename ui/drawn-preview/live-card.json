@@ -1,0 +1,133 @@
+{
+  "catalogId": "https://adk-rust.com/a2ui/catalogs/forms/1.0/catalog.json",
+  "kind": "card",
+  "messages": [
+    {
+      "createSurface": {
+        "catalogId": "https://adk-rust.com/a2ui/catalogs/forms/1.0/catalog.json",
+        "surfaceId": "card-refund-confirmed"
+      },
+      "version": "v0.9.1"
+    },
+    {
+      "updateComponents": {
+        "components": [
+          {
+            "child": "body",
+            "component": "Card",
+            "id": "root"
+          },
+          {
+            "component": "Text",
+            "id": "title",
+            "text": "Refund confirmed",
+            "variant": "h3"
+          },
+          {
+            "component": "Text",
+            "id": "row-0-label",
+            "text": "Reference",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "id": "row-0-value",
+            "text": "RF-1042"
+          },
+          {
+            "children": [
+              "row-0-label",
+              "row-0-value"
+            ],
+            "component": "Row",
+            "id": "row-0",
+            "justify": "spaceBetween"
+          },
+          {
+            "component": "Text",
+            "id": "row-1-label",
+            "text": "Amount",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "id": "row-1-value",
+            "text": "$18.50"
+          },
+          {
+            "children": [
+              "row-1-label",
+              "row-1-value"
+            ],
+            "component": "Row",
+            "id": "row-1",
+            "justify": "spaceBetween"
+          },
+          {
+            "component": "Text",
+            "id": "row-2-label",
+            "text": "Reason",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "id": "row-2-value",
+            "text": "Mug arrived broken"
+          },
+          {
+            "children": [
+              "row-2-label",
+              "row-2-value"
+            ],
+            "component": "Row",
+            "id": "row-2",
+            "justify": "spaceBetween"
+          },
+          {
+            "component": "Text",
+            "id": "row-3-label",
+            "text": "Status",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "id": "row-3-value",
+            "text": "Refunded"
+          },
+          {
+            "children": [
+              "row-3-label",
+              "row-3-value"
+            ],
+            "component": "Row",
+            "id": "row-3",
+            "justify": "spaceBetween"
+          },
+          {
+            "children": [
+              "title",
+              "row-0",
+              "row-1",
+              "row-2",
+              "row-3"
+            ],
+            "component": "Column",
+            "id": "body"
+          }
+        ],
+        "surfaceId": "card-refund-confirmed"
+      },
+      "version": "v0.9.1"
+    },
+    {
+      "updateDataModel": {
+        "surfaceId": "card-refund-confirmed",
+        "value": {}
+      },
+      "version": "v0.9.1"
+    }
+  ],
+  "surfaceId": "card-refund-confirmed",
+  "title": "Refund confirmed",
+  "version": 1
+}

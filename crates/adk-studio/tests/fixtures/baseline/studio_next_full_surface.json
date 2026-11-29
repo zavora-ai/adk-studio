@@ -1,0 +1,178 @@
+{
+  "id": "00000000-0000-7000-8000-000000000002",
+  "version": "3.0",
+  "name": "studio-next full surface baseline",
+  "description": "Frozen current-schema evidence, including all fourteen action variants.",
+  "runtime": "graph",
+  "provider": "openai",
+  "team": {
+    "label": "Baseline team",
+    "coordinator": {
+      "id": "coordinator",
+      "label": "Coordinator",
+      "model": "gpt-5-mini",
+      "instruction": "Delegate research and hand off escalations.",
+      "position": [80, 220]
+    },
+    "members": [
+      { "id": "main_member", "label": "Main", "workflow": "main", "position": [320, 100] },
+      { "id": "research_member", "label": "Research", "workflow": "research", "position": [320, 240] },
+      { "id": "outreach_member", "label": "Outreach", "workflow": "outreach", "position": [320, 380] }
+    ],
+    "edges": [
+      { "from": "coordinator", "to": "research_member", "mode": "delegate" },
+      { "from": "coordinator", "to": "outreach_member", "mode": "handoff" }
+    ],
+    "swarms": [
+      {
+        "id": "research_swarm",
+        "label": "Parallel research",
+        "members": ["main_member", "research_member"],
+        "shared_state": true,
+        "position": [560, 220]
+      }
+    ],
+    "execution": "parallel",
+    "max_depth": 3,
+    "shared_guardrails": true
+  },
+  "workflows": {
+    "main": {
+      "label": "All actions",
+      "description": "Current schema coverage, not a claim that every target executes it.",
+      "nodes": [
+        { "id": "start", "label": "START", "kind": "start", "ports": [], "position": [20, 220] },
+        { "id": "entry", "label": "Manual", "kind": "trigger", "mode": "manual", "ports": [], "position": [120, 220] },
+        {
+          "id": "agent",
+          "label": "Agent",
+          "kind": "agent",
+          "model": "gpt-5-mini",
+          "instruction": "Exercise the current schema surface.",
+          "tools": [
+            { "key": "t_gsearch", "name": "Google Search" },
+            { "key": "art_load", "name": "Load Artifact" },
+            { "key": "mem_rag", "name": "RAG Search" },
+            { "key": "mem_sem", "name": "Semantic Memory" }
+          ],
+          "ports": [],
+          "position": [240, 220]
+        },
+        { "id": "trigger_action", "label": "Trigger", "kind": "action", "action": "trigger", "config": { "mode": "cron", "cron": "0 9 * * 1-5" }, "ports": [], "position": [360, 40] },
+        { "id": "http_action", "label": "HTTP", "kind": "action", "action": "http", "config": { "method": "GET", "url": "https://example.invalid", "auth_type": "bearer", "bearer_token": "{{HTTP_TOKEN}}" }, "ports": [], "position": [480, 40] },
+        { "id": "set_action", "label": "Set", "kind": "action", "action": "set", "config": { "values": "company=Acme\nscore=0.8" }, "ports": [], "position": [600, 40] },
+        { "id": "transform_action", "label": "Transform", "kind": "action", "action": "transform", "config": { "transform_type": "jsonpath", "expression": "$.items" }, "ports": [], "position": [720, 40] },
+        { "id": "switch_action", "label": "Switch", "kind": "action", "action": "switch", "config": { "field": "state.score", "operator": "gt", "value": "0.5", "output_port": "qualified" }, "ports": [], "position": [840, 40] },
+        { "id": "loop_action", "label": "Loop", "kind": "action", "action": "loop", "config": { "mode": "array", "source": "state.items" }, "ports": [], "position": [960, 40] },
+        { "id": "merge_action", "label": "Merge", "kind": "action", "action": "merge", "config": { "strategy": "all" }, "ports": [], "position": [1080, 40] },
+        { "id": "wait_action", "label": "Wait", "kind": "action", "action": "wait", "config": { "mode": "duration", "duration": "30" }, "ports": [], "position": [1200, 40] },
+        { "id": "code_action", "label": "Code", "kind": "action", "action": "code", "config": { "language": "rust", "source": "fn main() {}" }, "ports": [], "position": [1320, 40] },
+        { "id": "database_action", "label": "Database", "kind": "action", "action": "database", "config": { "provider": "postgres", "connection": "{{DATABASE_URL}}" }, "ports": [], "position": [1440, 40] },
+        { "id": "email_action", "label": "Email", "kind": "action", "action": "email", "config": { "mode": "send", "to": "baseline@example.invalid" }, "ports": [], "position": [1560, 40] },
+        { "id": "notification_action", "label": "Notification", "kind": "action", "action": "notification", "config": { "channel": "slack", "webhook_url": "{{SLACK_WEBHOOK_URL}}", "message": "baseline" }, "ports": [], "position": [1680, 40] },
+        { "id": "rss_action", "label": "RSS", "kind": "action", "action": "rss", "config": { "feed_url": "https://example.invalid/feed.xml" }, "ports": [], "position": [1800, 40] },
+        { "id": "file_action", "label": "File", "kind": "action", "action": "file", "config": { "operation": "read", "path": "./input.json" }, "ports": [], "position": [1920, 40] },
+        {
+          "id": "research_subgraph",
+          "label": "Research subgraph",
+          "kind": "subgraph",
+          "workflow": "research",
+          "ports": [
+            { "side": "in", "parent": "input", "child": "input" },
+            { "side": "out", "parent": "output", "child": "output" }
+          ],
+          "position": [2040, 140]
+        },
+        { "id": "remote", "label": "Remote", "kind": "remote", "agent": "external-reviewer", "environment": "staging", "ports": [], "position": [2160, 220] },
+        { "id": "end", "label": "END", "kind": "end", "ports": [], "position": [2280, 220] }
+      ],
+      "edges": [
+        { "from": "start", "to": "entry", "channel": "" },
+        { "from": "entry", "to": "agent", "channel": "input" },
+        { "from": "agent", "to": "trigger_action", "channel": "output" },
+        { "from": "trigger_action", "to": "http_action", "channel": "output" },
+        { "from": "http_action", "to": "set_action", "channel": "output" },
+        { "from": "set_action", "to": "transform_action", "channel": "output" },
+        { "from": "transform_action", "to": "switch_action", "channel": "output" },
+        { "from": "switch_action", "to": "loop_action", "channel": "qualified" },
+        { "from": "loop_action", "to": "merge_action", "channel": "output" },
+        { "from": "merge_action", "to": "wait_action", "channel": "output" },
+        { "from": "wait_action", "to": "code_action", "channel": "output" },
+        { "from": "code_action", "to": "database_action", "channel": "output" },
+        { "from": "database_action", "to": "email_action", "channel": "output" },
+        { "from": "email_action", "to": "notification_action", "channel": "output" },
+        { "from": "notification_action", "to": "rss_action", "channel": "output" },
+        { "from": "rss_action", "to": "file_action", "channel": "output" },
+        { "from": "file_action", "to": "research_subgraph", "channel": "input" },
+        { "from": "research_subgraph", "to": "remote", "channel": "output" },
+        { "from": "remote", "to": "end", "channel": "output" }
+      ],
+      "channels": ["input", "output", "qualified"]
+    },
+    "research": {
+      "label": "Research",
+      "description": "Subgraph fixture",
+      "nodes": [
+        { "id": "start", "label": "START", "kind": "start", "ports": [], "position": [20, 100] },
+        { "id": "entry", "label": "Manual", "kind": "trigger", "mode": "manual", "ports": [], "position": [120, 100] },
+        { "id": "researcher", "label": "Researcher", "kind": "agent", "model": "gpt-5-mini", "instruction": "Research.", "tools": [{ "key": "t_gsearch", "name": "Google Search" }], "ports": [], "position": [260, 100] },
+        { "id": "end", "label": "END", "kind": "end", "ports": [], "position": [420, 100] }
+      ],
+      "edges": [
+        { "from": "start", "to": "entry", "channel": "" },
+        { "from": "entry", "to": "researcher", "channel": "input" },
+        { "from": "researcher", "to": "end", "channel": "output" }
+      ],
+      "channels": ["input", "output"]
+    },
+    "outreach": {
+      "label": "Outreach",
+      "description": "Handoff fixture",
+      "nodes": [
+        { "id": "start", "label": "START", "kind": "start", "ports": [], "position": [20, 100] },
+        { "id": "entry", "label": "Manual", "kind": "trigger", "mode": "manual", "ports": [], "position": [120, 100] },
+        { "id": "writer", "label": "Writer", "kind": "agent", "model": "gpt-5-mini", "instruction": "Write outreach.", "tools": [], "ports": [], "position": [260, 100] },
+        { "id": "end", "label": "END", "kind": "end", "ports": [], "position": [420, 100] }
+      ],
+      "edges": [
+        { "from": "start", "to": "entry", "channel": "" },
+        { "from": "entry", "to": "writer", "channel": "input" },
+        { "from": "writer", "to": "end", "channel": "output" }
+      ],
+      "channels": ["input", "output"]
+    }
+  },
+  "services": {
+    "artifact": "file",
+    "rag": {
+      "store": "in_memory",
+      "config": {
+        "chunk_size": 512,
+        "chunk_overlap": 100,
+        "top_k": 10,
+        "similarity_threshold": 0.1
+      },
+      "embedder": "open_ai"
+    },
+    "memory": "in_memory",
+    "telemetry": { "otlp_endpoint": "http://127.0.0.1:4317" }
+  },
+  "cases": [
+    {
+      "id": "baseline",
+      "description": "Provider-free evaluation fixture",
+      "input": "hello",
+      "scripted_response": "hello from baseline",
+      "scripted_calls": ["Google Search"],
+      "expect_text": "hello from baseline",
+      "expect_calls": ["Google Search"],
+      "criteria": {
+        "tool_trajectory": 1.0,
+        "response_similarity": 0.8,
+        "semantic_match": null,
+        "rubric_quality": null
+      },
+      "tags": ["baseline", "provider-free"]
+    }
+  ]
+}

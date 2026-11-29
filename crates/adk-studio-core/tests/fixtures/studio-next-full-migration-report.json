@@ -1,0 +1,16 @@
+{
+  "source_kind": "studio_next",
+  "source_version": "3.0",
+  "can_commit": false,
+  "mapped_count": 135,
+  "transformed_count": 78,
+  "blocker_count": 11,
+  "blocker_codes": [
+    "canonical.workflow.terminal_missing",
+    "migration.environment_binding_in_project",
+    "migration.guardrail_definitions_missing",
+    "migration.multiple_team_topologies",
+    "migration.remote_endpoint_missing",
+    "migration.unmapped_executable_field"
+  ]
+}

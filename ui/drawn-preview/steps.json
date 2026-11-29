@@ -1,0 +1,8 @@
+[
+  { "theme": "light" }, { "wait": 300 }, { "shot": "light" },
+  { "click": "text=Request refund" }, { "wait": 200 }, { "shot": "light-problem" },
+  { "fill": "input[inputmode=decimal]", "value": "18.50" }, { "click": "text=Request refund" }, { "wait": 600 }, { "shot": "light-sent" },
+  { "reload": true }, { "theme": "dark" }, { "wait": 600 }, { "shot": "dark" },
+  { "click": "text=Request refund" }, { "wait": 200 }, { "shot": "dark-problem" },
+  { "fill": "input[inputmode=decimal]", "value": "18.50" }, { "click": "text=Request refund" }, { "wait": 600 }, { "shot": "dark-sent" }
+]

@@ -1,0 +1,182 @@
+/* Forms and cards an agent drew (ui/src/drawn/DrawnCard.tsx). Studio's own
+   look on the A2UI `forms` catalog: theme tokens only, so both themes hold. */
+
+.drawn {
+  max-width: 560px; border: 1px solid var(--border-default); border-radius: 10px;
+  background: var(--surface-card); color: var(--text-primary); font-size: 13px; line-height: 1.45;
+  box-shadow: var(--shadow-sm); overflow: hidden;
+}
+.drawn-caption {
+  padding: 6px 12px; border-bottom: 1px solid var(--border-default); background: var(--bg-secondary);
+  color: var(--text-muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase;
+}
+.drawn-body { padding: 12px; }
+.drawn.removed { padding: 8px 12px; color: var(--text-muted); font-style: italic; box-shadow: none; }
+.drawn.superseded { box-shadow: none; opacity: 0.8; }
+.drawn.superseded > summary {
+  padding: 7px 12px; cursor: pointer; color: var(--text-secondary); font-size: 12px; list-style-position: inside;
+}
+.drawn.superseded > summary:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
+.drawn-problem {
+  margin: 10px 0 0; padding: 6px 9px; border-radius: 6px; font-size: 12px; color: var(--accent-error);
+  background: color-mix(in srgb, var(--accent-error) 9%, transparent);
+}
+.drawn-sent {
+  margin: 10px 0 0; padding: 6px 9px; border-radius: 6px; font-size: 12px; color: var(--text-secondary);
+  background: color-mix(in srgb, var(--accent-success) 10%, transparent);
+}
+
+/* Layout */
+.dw-card { display: block; }
+.dw-col { display: flex; flex-direction: column; gap: 10px; }
+.dw-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dw-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.dw-divider { width: 100%; height: 0; margin: 2px 0; border: 0; border-top: 1px solid var(--border-default); }
+
+/* Text */
+.dw-text { margin: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+.dw-h1 { font-size: 20px; font-weight: 700; }
+.dw-h2 { font-size: 17px; font-weight: 700; }
+.dw-h3 { font-size: 15px; font-weight: 650; }
+.dw-h4, .dw-h5 { font-size: 13.5px; font-weight: 650; }
+.dw-caption { font-size: 11.5px; color: var(--text-muted); }
+.dw-body { font-size: 13px; }
+
+/* Inputs */
+.dw-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dw-field > label, .dw-choice > legend { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.dw-required { color: var(--accent-error); }
+.dw-value { margin-left: 4px; font-family: var(--mono); font-weight: 500; color: var(--text-primary); }
+.dw-field input:not([type='range']), .dw-field textarea {
+  width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid var(--controls-border); border-radius: 7px;
+  background: var(--bg-primary); color: var(--text-primary); font: inherit; font-size: 13px;
+}
+.dw-field textarea { resize: vertical; min-height: 64px; }
+.dw-field input[type='range'] { width: 100%; accent-color: var(--accent-primary); }
+.dw-field input:focus-visible, .dw-field textarea:focus-visible {
+  outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--ring);
+}
+.dw-field input:disabled, .dw-field textarea:disabled { opacity: 0.65; }
+.dw-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.dw-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent-primary); }
+.dw-check input:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.dw-choice { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.dw-choice > legend { padding: 0; margin-bottom: 6px; }
+
+/* Buttons */
+.dw-button {
+  height: 30px; padding: 0 13px; border: 1px solid var(--controls-border); border-radius: 7px; cursor: pointer;
+  background: var(--controls-bg); color: var(--text-primary); font-size: 12.5px; font-weight: 600;
+}
+.dw-button:hover:not(:disabled) { border-color: var(--accent-primary); color: var(--accent-primary); }
+.dw-button.primary { border-color: var(--accent-primary); background: var(--accent-primary); color: var(--on-accent); }
+.dw-button.primary:hover:not(:disabled) { color: var(--on-accent); filter: brightness(1.08); }
+.dw-button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.dw-button:disabled { opacity: 0.5; cursor: default; }
+
+/* Tabs */
+.dw-tabs { display: flex; flex-direction: column; gap: 8px; }
+.dw-tablist { display: flex; gap: 2px; border-bottom: 1px solid var(--border-default); }
+.dw-tablist button {
+  padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer;
+  color: var(--text-secondary); font-size: 12px; font-weight: 600;
+}
+.dw-tablist button[aria-selected='true'] { color: var(--accent-primary); border-bottom-color: var(--accent-primary); }
+.dw-tablist button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }
+
+/* adk-ui's insight catalog: charts, sparklines, metrics, key-value lists,
+   progress and badges. Series and status colours are theme tokens
+   (theme.css); text stays in text tokens and the colour sits on a mark. */
+.dw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dw-insight-title { margin: 0; font-size: 12.5px; font-weight: 650; color: var(--text-primary); }
+.dw-row:has(> .dw-metric) { align-items: stretch; }
+
+.dw-metric {
+  flex: 1 1 128px; min-width: 0; display: flex; flex-direction: column; gap: 3px;
+  padding: 9px 11px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--bg-primary);
+}
+.dw-metric-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--text-secondary); }
+.dw-metric-value { font-size: 21px; font-weight: 700; line-height: 1.15; color: var(--text-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dw-metric-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+.dw-metric-caption { font-size: 11px; color: var(--text-muted); }
+.dw-delta { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.dw-delta svg { fill: var(--text-muted); }
+.dw-delta[data-good='true'] svg { fill: var(--status-good); }
+.dw-delta[data-good='false'] svg { fill: var(--status-critical); }
+.dw-status { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--text-secondary); }
+
+.dw-badge {
+  display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--border-default); background: var(--bg-primary); color: var(--text-primary); font-size: 11.5px; font-weight: 600;
+}
+.dw-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); }
+.dw-badge.tone-info::before { background: var(--series-1); }
+.dw-badge.tone-success::before { background: var(--status-good); }
+.dw-badge.tone-warning::before { background: var(--status-warning); }
+.dw-badge.tone-danger::before { background: var(--status-critical); }
+
+.dw-kv { display: flex; flex-direction: column; gap: 6px; }
+.dw-kv dl { margin: 0; display: grid; grid-template-columns: minmax(80px, auto) 1fr; }
+.dw-kv dl > div { display: contents; }
+.dw-kv dt, .dw-kv dd { margin: 0; padding: 5px 0; border-bottom: 1px solid var(--border-default); font-size: 12.5px; }
+.dw-kv dt { padding-right: 14px; color: var(--text-secondary); }
+.dw-kv dd { color: var(--text-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dw-kv dl > div:last-child dt, .dw-kv dl > div:last-child dd { border-bottom: 0; }
+
+.dw-progress { display: flex; flex-direction: column; gap: 5px; }
+.dw-progress-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+.dw-progress-value { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dw-progress-track { position: relative; height: 6px; border-radius: 999px; background: var(--border-default); overflow: hidden; }
+.dw-progress-fill { height: 100%; border-radius: 999px; transition: width 300ms ease; }
+.dw-progress-track.busy .dw-progress-fill { position: absolute; width: 35%; animation: dw-busy 1.3s ease-in-out infinite; }
+@keyframes dw-busy { from { left: -35%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .dw-progress-fill { transition: none; }
+  .dw-progress-track.busy .dw-progress-fill { animation: none; left: 0; width: 100%; opacity: 0.45; }
+}
+
+.dw-sparkline { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.dw-sparkline-label { color: var(--text-secondary); }
+.dw-sparkline-last { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dw-spark { flex: none; overflow: visible; }
+
+.dw-chart { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.dw-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dw-chart-toggle {
+  height: 22px; padding: 0 8px; border: 1px solid var(--controls-border); border-radius: 6px; background: var(--controls-bg);
+  color: var(--text-secondary); font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.dw-chart-toggle:hover { color: var(--accent-primary); border-color: var(--accent-primary); }
+.dw-chart-toggle:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.dw-plot { position: relative; }
+.dw-plot svg { display: block; overflow: visible; }
+.dw-plot svg:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: 4px; }
+.dw-grid { stroke: var(--border-default); stroke-width: 1; }
+.dw-zero { stroke: var(--text-muted); stroke-width: 1; opacity: 0.6; }
+.dw-tick { fill: var(--text-muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.dw-crosshair { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.dw-hover-band { fill: var(--text-primary); opacity: 0.05; }
+.dw-axis-title { font-size: 10.5px; color: var(--text-muted); margin-bottom: 2px; }
+.dw-axis-title.x { text-align: center; margin: 2px 0 0; }
+.dw-legend { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--text-secondary); }
+.dw-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.dw-legend-value { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.dw-swatch { flex: none; width: 9px; height: 9px; border-radius: 3px; }
+.dw-tooltip {
+  position: absolute; top: 2px; transform: translateX(-50%); pointer-events: none; z-index: 2; min-width: 120px;
+  padding: 6px 8px; border: 1px solid var(--border-default); border-radius: 7px; background: var(--surface-card);
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.14); font-size: 11.5px; color: var(--text-primary);
+}
+.dw-tooltip-x { margin-bottom: 3px; font-weight: 650; }
+.dw-tooltip-row { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+.dw-tooltip-row b { margin-left: auto; padding-left: 10px; color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dw-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.dw-pie .dw-legend { flex-direction: column; gap: 5px; margin: 0; }
+.dw-pie-total { fill: var(--text-primary); font-size: 14px; font-weight: 700; }
+.dw-table-wrap { max-height: 240px; overflow: auto; border: 1px solid var(--border-default); border-radius: 7px; }
+.dw-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.dw-table th, .dw-table td { padding: 5px 9px; text-align: right; border-bottom: 1px solid var(--border-default); white-space: nowrap; }
+.dw-table th:first-child { text-align: left; }
+.dw-table thead th { position: sticky; top: 0; background: var(--bg-secondary); color: var(--text-secondary); font-weight: 600; }
+.dw-table tbody th { font-weight: 500; color: var(--text-secondary); }
+.dw-table tbody tr:last-child > * { border-bottom: 0; }

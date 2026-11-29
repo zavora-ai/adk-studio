@@ -1,0 +1,39 @@
+{
+  "project": {
+    "schema_version": "1.0",
+    "project_id": "00000000-0000-0000-0000-000000000001",
+    "name": "Contract probe",
+    "description": "",
+    "agents": {},
+    "workflows": {},
+    "teams": {},
+    "tools": {},
+    "toolsets": {},
+    "skills": {},
+    "guardrails": {},
+    "retrieval_pipelines": {},
+    "extensions": {},
+    "service_requirements": {},
+    "credential_requirements": {},
+    "entrypoints": {},
+    "evaluation_suites": [],
+    "settings": {
+      "default_model": null,
+      "default_runtime_target": "native",
+      "strict_validation": true,
+      "annotations": {}
+    },
+    "vendor_extensions": {}
+  },
+  "layout": {
+    "schema_version": "1.0",
+    "project_id": "00000000-0000-0000-0000-000000000001",
+    "canvases": {},
+    "editor": {
+      "active_canvas": null,
+      "selected_entities": [],
+      "open_panels": []
+    },
+    "extensions": {}
+  }
+}

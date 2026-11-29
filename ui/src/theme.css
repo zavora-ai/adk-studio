@@ -1,0 +1,107 @@
+/* Ported from adk-studio/ui/src/styles/theme.css.
+   One deliberate change: dark `--controls-border` was `#e94560`, the same
+   saturated red as the connection handles, which put a warning-coloured ring
+   around resting toolbar chrome and read as a selected state. It is now the
+   neutral border, matching the controls-button divider in the same rule group. */
+:root {
+  /* Native scrollbars and form controls follow the theme too. */
+  color-scheme: light;
+  --bg-primary: #F7F8FA; --bg-secondary: #FFFFFF; --bg-canvas: #F0F2F5;
+  --surface-card: #FFFFFF; --surface-panel: #FFFFFF;
+  --text-primary: #1A202C; --text-secondary: #4A5568; --text-muted: #718096;
+  --border-default: #E3E6EA; --border-focus: #0F8A8A;
+  /* One step darker than the brand teal so white button labels pass 4.5:1,
+     as the approved design's foundations set it. */
+  --accent-primary: #0C7C7C; --accent-success: #38A169;
+  /* Text on an accent fill: white on the light teal, near-black on the dark
+     theme's bright teal, where white reads at under 2:1. */
+  --on-accent: #FFFFFF;
+  --accent-warning: #D69E2E; --accent-error: #E53E3E;
+  --node-agent: #3182CE; --node-sequential: #805AD5; --node-loop: #D69E2E;
+  --node-parallel: #38A169; --node-router: #DD6B20; --node-subgraph: #0F8A8A;
+  --grid-color: #E3E6EA; --handle-color: #0F8A8A;
+  --controls-bg: #FFFFFF; --controls-border: #E3E6EA;
+  --accent-wash: rgba(15, 138, 138, 0.08);
+  --ring: rgba(15, 138, 138, 0.3);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 4px 10px -2px rgba(16, 24, 40, 0.12);
+  --shadow-lg: 0 12px 28px -8px rgba(16, 24, 40, 0.22);
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Data series in charts an agent draws: fixed slots, checked for colour
+     vision deficiency against the card surface in each theme. Slot 0 is
+     "Other". Status colours are for state only, never a series. */
+  --series-0: #8a919c;
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
+  --series-5: #e87ba4; --series-6: #008300; --series-7: #6250d6; --series-8: #e34948;
+  --status-good: #0ca30c; --status-warning: #fab219; --status-critical: #d03b3b;
+}
+
+/* The default "system" setting stamps nothing, so most viewers land here. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg-primary: #1a1a2e; --bg-secondary: #16213e; --bg-canvas: #0f0f1a;
+    --surface-card: #1e2a4a; --surface-panel: #16213e;
+    --text-primary: #E6ECF5; --text-secondary: #A9B6CC; --text-muted: #718096;
+    --border-default: #2d3748; --border-focus: #4fd1c5;
+    --accent-primary: #4fd1c5; --accent-success: #68D391;
+    --on-accent: #0f0f1a;
+    --accent-warning: #F6AD55; --accent-error: #FC8181;
+    --node-agent: #63B3ED; --node-sequential: #B794F4; --node-loop: #F6E05E;
+    --node-parallel: #68D391; --node-router: #F6AD55; --node-subgraph: #4fd1c5;
+    --grid-color: #333333; --handle-color: #e94560;
+    --controls-bg: #16213e; --controls-border: #2d3748;
+    --accent-wash: rgba(79, 209, 197, 0.10);
+    --ring: rgba(79, 209, 197, 0.35);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 10px -2px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 12px 28px -8px rgba(0, 0, 0, 0.6);
+    --series-0: #6b7385;
+    --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+    --series-5: #d55181; --series-6: #0ca30c; --series-7: #9085e9; --series-8: #e66767;
+    --status-good: #0ca30c; --status-warning: #fab219; --status-critical: #d03b3b;
+  }
+}
+
+/* An explicit choice must win in both directions. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-primary: #1a1a2e; --bg-secondary: #16213e; --bg-canvas: #0f0f1a;
+  --surface-card: #1e2a4a; --surface-panel: #16213e;
+  --text-primary: #E6ECF5; --text-secondary: #A9B6CC; --text-muted: #718096;
+  --border-default: #2d3748; --border-focus: #4fd1c5;
+  --accent-primary: #4fd1c5; --accent-success: #68D391;
+  --on-accent: #0f0f1a;
+  --accent-warning: #F6AD55; --accent-error: #FC8181;
+  --node-agent: #63B3ED; --node-sequential: #B794F4; --node-loop: #F6E05E;
+  --node-parallel: #68D391; --node-router: #F6AD55; --node-subgraph: #4fd1c5;
+  --grid-color: #333333; --handle-color: #e94560;
+  --controls-bg: #16213e; --controls-border: #2d3748;
+  --accent-wash: rgba(79, 209, 197, 0.10);
+  --ring: rgba(79, 209, 197, 0.35);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 10px -2px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 28px -8px rgba(0, 0, 0, 0.6);
+  --series-0: #6b7385;
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+  --series-5: #d55181; --series-6: #0ca30c; --series-7: #9085e9; --series-8: #e66767;
+  --status-good: #0ca30c; --status-warning: #fab219; --status-critical: #d03b3b;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  /* Explicit, so the page never borrows the host's ground. */
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button { font: inherit; }
+.mono { font-family: var(--mono); }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
