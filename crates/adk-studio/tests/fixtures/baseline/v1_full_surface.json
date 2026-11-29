@@ -1,0 +1,155 @@
+{
+  "id": "00000000-0000-7000-8000-000000000001",
+  "version": "2.0",
+  "name": "V1 full surface baseline",
+  "description": "Frozen evidence for the behavior the canonical importer must preserve or reject.",
+  "settings": {
+    "defaultModel": "gpt-5-mini",
+    "envVars": {
+      "OPENAI_API_KEY": "PLAINTEXT_SENTINEL_DO_NOT_USE"
+    },
+    "layoutMode": "dagre",
+    "layoutDirection": "LR",
+    "showDataFlowOverlay": true,
+    "adkVersion": "2.0.0",
+    "rustEdition": "2024",
+    "defaultProvider": "openai",
+    "autobuildEnabled": true,
+    "showMinimap": true,
+    "showTimeline": true,
+    "consolePosition": "bottom",
+    "debugMode": true,
+    "sqliteCheckpointer": true,
+    "contextCompaction": true,
+    "skillsDirectory": "./skills"
+  },
+  "agents": {
+    "llm": {
+      "type": "llm",
+      "model": "gpt-5-mini",
+      "instruction": "Use the available tools and return a structured answer.",
+      "tools": ["google_search", "crm_mcp", "lookup_customer"],
+      "sub_agents": ["reviewer"],
+      "position": { "x": 120, "y": 160 },
+      "max_iterations": 8,
+      "temperature": 0.2,
+      "top_p": 0.9,
+      "top_k": 20,
+      "max_output_tokens": 2048,
+      "tool_timeout_secs": 45,
+      "max_llm_iterations": 12,
+      "tool_retry_budget": 2,
+      "circuit_breaker_threshold": 3,
+      "tools_requiring_confirmation": ["lookup_customer"],
+      "tool_execution_strategy": "parallel",
+      "reasoning_effort": "medium",
+      "auto_skills": true
+    },
+    "tool_agent": {
+      "type": "tool",
+      "instruction": "Invoke a selected tool.",
+      "tools": ["lookup_customer"],
+      "position": { "x": 360, "y": 80 }
+    },
+    "sequential": {
+      "type": "sequential",
+      "sub_agents": ["llm", "reviewer"],
+      "position": { "x": 360, "y": 180 }
+    },
+    "parallel": {
+      "type": "parallel",
+      "sub_agents": ["llm", "reviewer"],
+      "position": { "x": 360, "y": 280 }
+    },
+    "loop": {
+      "type": "loop",
+      "sub_agents": ["reviewer"],
+      "max_iterations": 3,
+      "position": { "x": 560, "y": 80 }
+    },
+    "router": {
+      "type": "router",
+      "model": "gpt-5-mini",
+      "routes": [
+        { "condition": "input contains urgent", "target": "reviewer" },
+        { "condition": "otherwise", "target": "llm" }
+      ],
+      "position": { "x": 560, "y": 180 }
+    },
+    "graph": {
+      "type": "graph",
+      "position": { "x": 560, "y": 280 }
+    },
+    "reviewer": {
+      "type": "custom",
+      "instruction": "Review the answer.",
+      "position": { "x": 760, "y": 180 }
+    }
+  },
+  "tools": {
+    "google_search": {
+      "type": "builtin",
+      "description": "Search the web"
+    },
+    "crm_mcp": {
+      "type": "mcp",
+      "description": "Discover CRM tools",
+      "config": { "server": "crm" }
+    },
+    "lookup_customer": {
+      "type": "custom",
+      "description": "Look up a customer"
+    }
+  },
+  "tool_configs": {
+    "crm_mcp": {
+      "type": "mcp",
+      "server_command": "npx",
+      "server_args": ["-y", "@example/crm-mcp"],
+      "tool_filter": ["lookup_customer"]
+    },
+    "lookup_customer": {
+      "type": "function",
+      "name": "lookup_customer",
+      "description": "Looks up a customer by id",
+      "parameters": [
+        {
+          "name": "customer_id",
+          "param_type": "string",
+          "description": "Customer identifier",
+          "required": true
+        }
+      ],
+      "code": "Ok(serde_json::json!({\"status\": \"baseline\"}))"
+    },
+    "browser": {
+      "type": "browser",
+      "headless": true,
+      "timeout_ms": 30000
+    }
+  },
+  "actionNodes": {},
+  "workflow": {
+    "type": "graph",
+    "edges": [
+      { "from": "START", "to": "router" },
+      {
+        "from": "router",
+        "to": "llm",
+        "condition": "normal",
+        "fromPort": "normal",
+        "toPort": "input"
+      },
+      { "from": "router", "to": "reviewer", "condition": "urgent" },
+      { "from": "llm", "to": "reviewer" },
+      { "from": "reviewer", "to": "END" }
+    ],
+    "conditions": [
+      {
+        "id": "urgent",
+        "expression": "state.priority == 'urgent'",
+        "description": "Urgent requests go directly to review"
+      }
+    ]
+  }
+}

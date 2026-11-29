@@ -1,18 +1,14 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import App from './App';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { initVSCodeTheme } from './hooks/useVSCodeThemeSync';
-import './index.css';
+import { createRoot } from 'react-dom/client';
+import './theme.css';
+import './app.css';
+import './furniture.css';
+import { App } from './App';
+import { forwardHostKeys } from './embedKeys';
+import { Room } from './Room';
+import { readRoomQuery } from './roomModel';
 
-// Apply VS Code theme from URL param BEFORE React renders to avoid flash.
-// This is synchronous and sets data-theme + localStorage immediately.
-initVSCodeTheme();
+forwardHostKeys();
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </React.StrictMode>
-);
+// The agent sidebar is its own page on the same bundle: `?view=room`.
+const room = readRoomQuery(window.location.search).room;
+createRoot(document.getElementById('root')!).render(room ? <Room /> : <App />);

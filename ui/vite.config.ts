@@ -1,27 +1,19 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import path from 'path';
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, path.resolve(__dirname, '..'), '');
-  const backendPort = env.BACKEND_PORT || '3000';
-  const frontendPort = parseInt(env.FRONTEND_PORT || '6001');
-
-  return {
-    plugins: [react()],
-    resolve: {
-      alias: {
-        '@': path.resolve(__dirname, './src'),
-      },
+export default defineConfig({
+  plugins: [react()],
+  // Relative assets let the identical canonical bundle run at `/studio/` after
+  // cutover and at `/studio-next/` during the reversible compatibility window.
+  base: './',
+  server: {
+    proxy: {
+      '/studio-next/api': 'http://127.0.0.1:8788',
+      '/api/v1/studio': 'http://127.0.0.1:8788',
     },
-    server: {
-      port: frontendPort,
-      proxy: {
-        '/api': {
-          target: `http://localhost:${backendPort}`,
-          changeOrigin: true,
-        },
-      },
-    },
-  };
+  },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+  },
 });

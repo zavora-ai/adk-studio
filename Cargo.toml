@@ -1,119 +1,59 @@
-[package]
-name = "adk-studio"
-version = "1.0.1"
+[workspace]
+resolver = "2"
+members = ["crates/adk-studio-core", "crates/adk-studio"]
+
+[workspace.package]
+version = "3.0.0"
 edition = "2024"
-rust-version = "1.85.0"
+rust-version = "1.95"
 license = "Apache-2.0"
 authors = ["James Karanja Maina <james.karanja@zavora.ai>"]
 homepage = "https://www.zavora.ai"
 repository = "https://github.com/zavora-ai/adk-studio"
-description = "Visual development environment for AI agents built with Rust Agent Development Kit (ADK-Rust)"
-keywords = ["ai", "agents", "studio", "visual", "low-code"]
-categories = ["development-tools", "gui"]
-include = [
-  "/src/**/*",
-  "/build.rs",
-  "/templates/**/*",
-  "/ui/dist/**/*",
-  "/README.md",
-  "/LICENSE",
-  "/docs/studio-screenshot.png",
-]
 
-[[bin]]
-name = "adk-studio"
-path = "src/main.rs"
+[workspace.dependencies]
+adk-studio-core = { path = "crates/adk-studio-core" }
 
-[dependencies]
-# ADK crates — published 1.0.0 from crates.io
-adk-core = "1.0.0"
-adk-agent = "1.0.0"
-adk-model = { version = "1.0.0", features = ["gemini"] }
-adk-tool = "1.0.0"
-adk-runner = "1.0.0"
-adk-session = "1.0.0"
-adk-graph = { version = "1.0.0", features = ["action-full"] }
-adk-action = "1.0.0"
-adk-deploy = "1.0.0"
-adk-code = "1.0.0"
-adk-sandbox = "1.0.0"
+# ADK-Rust 3.0. Unpublished at the time of writing, so .cargo/config.toml
+# patches these to a pinned adk-rust checkout (see .cargo/config.toml.example).
+adk-core = "3.0.0"
+adk-agent = "3.0.0"
+adk-runner = "3.0.0"
+adk-session = "3.0.0"
+adk-model = { version = "3.0.0", features = ["gemini", "openai", "anthropic", "ollama"] }
+adk-graph = { version = "3.0.0", features = ["action-full"] }
+adk-action = "3.0.0"
+adk-tool = { version = "3.0.0", features = ["mcp", "http-transport"] }
+adk-managed = { version = "3.0.0", features = ["sandbox", "memory"] }
+adk-sandbox = { version = "3.0.0", features = ["process", "sandbox-native"] }
 
-# Async
 tokio = { version = "1.40", features = ["full"] }
-async-trait = "0.1"
 futures = "0.3"
-async-stream = "0.3"
-
-# Serialization
+async-trait = "0.1"
+axum = { version = "0.8", features = ["macros", "ws"] }
+tower-http = { version = "0.6", features = ["trace", "cors", "timeout", "fs", "set-header"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-
-# Web server
-axum = { version = "0.7", features = ["ws"] }
-tower = "0.5"
-tower-http = { version = "0.6", features = ["cors", "fs"] }
-
-# Utilities
-uuid = { version = "1.10", features = ["v4", "serde"] }
-chrono = { version = "0.4", features = ["serde"] }
-thiserror = "2.0"
-anyhow = "1.0"
-dotenvy = "0.15"
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-lazy_static = "1.4"
-rust-embed = "8"
-mime_guess = "2"
-
-# Code generation
-handlebars = "6"
-
-# HTTP client for notifications and webhooks
-reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
-
-# Email support
-lettre = { version = "0.11", features = ["tokio1-native-tls", "builder"] }
-base64 = "0.22"
-
-# Database support
-sqlx = { version = "0.8", features = ["runtime-tokio", "any", "postgres", "mysql", "sqlite", "json"] }
-mongodb = "3"
-redis = { version = "0.27", features = ["tokio-comp"] }
-
-# Platform directories
-dirs = "5"
-
-# Encryption (API key management)
-aes-gcm = "0.10"
-hkdf = "0.12"
 sha2 = "0.10"
-rand = "0.8"
+base64 = "0.22"
+uuid = { version = "1.22", features = ["v4", "v7", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+anyhow = "1.0"
+thiserror = "2.0"
 
-# Machine ID
-machine-uid = "0.5"
-
-# Cron expression parsing for schedule triggers
-cron = "0.15"
-
-[dev-dependencies]
-proptest = "1.4"
-tempfile = "3"
-
+# Debug info is most of a debug build's size, and this workspace links more
+# than a dozen test binaries against the whole of adk-rust. Line tables keep
+# backtraces readable for our own code; dependencies carry none.
 [profile.dev]
-debug = 1
-split-debuginfo = "packed"
-incremental = true
-opt-level = 0
+# Incremental state grew to 7 GB here and is only useful for the crate being
+# edited; a full rebuild of the two workspace crates takes about 20 seconds.
+incremental = false
+debug = "line-tables-only"
 
 [profile.dev.package."*"]
-opt-level = 1
 debug = false
 
 [profile.release]
+lto = "thin"
+codegen-units = 16
 strip = true
-opt-level = 3
-lto = true
-
-[package.metadata.docs.rs]
-rustc-args = ["--cfg", "docsrs"]
-rustdoc-args = ["--cfg", "docsrs"]

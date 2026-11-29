@@ -1,0 +1,66 @@
+# Build against an adk-rust checkout until ADK-Rust 3.0 is on crates.io.
+#
+#   cp .cargo/config.toml.example .cargo/config.toml   # untracked
+#
+# The paths point at a checkout of adk-rust pinned to revision
+# b09005b535fdc32913b2c27e0efe4a1bf02a3000 (main, 2026-11-22). Remove this file once
+# 3.0.0 is published.
+
+[patch.crates-io]
+adk-acp = { path = "../adk-rust-studio-pin/adk-acp" }
+adk-action = { path = "../adk-rust-studio-pin/adk-action" }
+adk-agent = { path = "../adk-rust-studio-pin/adk-agent" }
+adk-anthropic = { path = "../adk-rust-studio-pin/adk-anthropic" }
+adk-artifact = { path = "../adk-rust-studio-pin/adk-artifact" }
+adk-audio = { path = "../adk-rust-studio-pin/adk-audio" }
+adk-auth = { path = "../adk-rust-studio-pin/adk-auth" }
+adk-awp = { path = "../adk-rust-studio-pin/adk-awp" }
+adk-bench = { path = "../adk-rust-studio-pin/adk-bench" }
+adk-browser = { path = "../adk-rust-studio-pin/adk-browser" }
+adk-cli = { path = "../adk-rust-studio-pin/adk-cli" }
+adk-code = { path = "../adk-rust-studio-pin/adk-code" }
+adk-codeact-monty = { path = "../adk-rust-studio-pin/adk-codeact-monty" }
+adk-computer-use = { path = "../adk-rust-studio-pin/adk-computer-use" }
+adk-core = { path = "../adk-rust-studio-pin/adk-core" }
+adk-deploy = { path = "../adk-rust-studio-pin/adk-deploy" }
+adk-devtools = { path = "../adk-rust-studio-pin/adk-devtools" }
+adk-drivers = { path = "../adk-rust-studio-pin/adk-drivers" }
+adk-durability-gates = { path = "../adk-rust-studio-pin/adk-durability-gates" }
+adk-enterprise = { path = "../adk-rust-studio-pin/adk-enterprise" }
+adk-eval = { path = "../adk-rust-studio-pin/adk-eval" }
+adk-gcp = { path = "../adk-rust-studio-pin/adk-gcp" }
+adk-gemini = { path = "../adk-rust-studio-pin/adk-gemini" }
+adk-graph = { path = "../adk-rust-studio-pin/adk-graph" }
+adk-guardrail = { path = "../adk-rust-studio-pin/adk-guardrail" }
+adk-harness = { path = "../adk-rust-studio-pin/adk-harness" }
+adk-kernel = { path = "../adk-rust-studio-pin/adk-kernel" }
+adk-managed = { path = "../adk-rust-studio-pin/adk-managed" }
+adk-memory = { path = "../adk-rust-studio-pin/adk-memory" }
+adk-mistralrs = { path = "../adk-rust-studio-pin/adk-mistralrs" }
+adk-model = { path = "../adk-rust-studio-pin/adk-model" }
+adk-payments = { path = "../adk-rust-studio-pin/adk-payments" }
+adk-plugin = { path = "../adk-rust-studio-pin/adk-plugin" }
+adk-rag = { path = "../adk-rust-studio-pin/adk-rag" }
+adk-realtime = { path = "../adk-rust-studio-pin/adk-realtime" }
+adk-retry-reflect = { path = "../adk-rust-studio-pin/adk-retry-reflect" }
+adk-runner = { path = "../adk-rust-studio-pin/adk-runner" }
+adk-rust-macros = { path = "../adk-rust-studio-pin/adk-rust-macros" }
+adk-rust = { path = "../adk-rust-studio-pin/adk-rust" }
+adk-sandbox = { path = "../adk-rust-studio-pin/adk-sandbox" }
+adk-server = { path = "../adk-rust-studio-pin/adk-server" }
+adk-session = { path = "../adk-rust-studio-pin/adk-session" }
+adk-site = { path = "../adk-rust-studio-pin/adk-site" }
+adk-skill = { path = "../adk-rust-studio-pin/adk-skill" }
+adk-surface = { path = "../adk-rust-studio-pin/adk-surface" }
+adk-telemetry = { path = "../adk-rust-studio-pin/adk-telemetry" }
+adk-tool = { path = "../adk-rust-studio-pin/adk-tool" }
+adk-vision = { path = "../adk-rust-studio-pin/adk-vision" }
+adk-vision-sam-codec = { path = "../adk-rust-studio-pin/adk-vision-sam-codec" }
+adk-website = { path = "../adk-rust-studio-pin/adk-website" }
+# adk-ui 3.0 (agent-drawn charts and metrics) is not on crates.io either.
+adk-ui = { path = "../adk-ui" }
+
+# Generated native targets resolve adk-rust from the same checkout.
+[env]
+ADK_STUDIO_ADK_SOURCE = { value = "../adk-rust-studio-pin", relative = true }
+ADK_STUDIO_ADK_UI_SOURCE = { value = "../adk-ui", relative = true }

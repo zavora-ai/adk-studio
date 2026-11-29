@@ -1,0 +1,268 @@
+/* The agent sidebar ("the room"). Theme tokens only, so light and dark come
+   from theme.css; sized for a side bar from 300 to 600 px wide. */
+
+.room {
+  height: 100%; min-height: 0; display: flex; flex-direction: column;
+  background: var(--bg-secondary); color: var(--text-primary); font-size: 12.5px;
+}
+.room .sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+/* White on the dark theme's light accent is unreadable; the page colour is not. */
+/* Text on accent fills comes from --on-accent everywhere now. */
+.room .btn { font: inherit; font-size: 12px; }
+.room .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.room .grow { flex: 1; }
+.room :focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+
+/* ---- header ---- */
+.room-head {
+  flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  border-bottom: 1px solid var(--border-default);
+}
+.room-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.room-project { min-width: 0; flex: 1; }
+.room-project select {
+  max-width: 100%; border: 0; background: none; color: var(--text-primary); font: inherit;
+  font-size: 13px; font-weight: 600; padding: 2px 0; cursor: pointer;
+}
+.room-modes { flex: none; display: inline-flex; border: 1px solid var(--border-default); border-radius: 7px; overflow: hidden; }
+.room-modes button {
+  border: 0; background: var(--bg-primary); color: var(--text-secondary); font: inherit; font-size: 11.5px;
+  padding: 4px 10px; cursor: pointer; display: inline-flex; gap: 5px; align-items: center;
+}
+.room-modes button + button { border-left: 1px solid var(--border-default); }
+.room-modes button[aria-pressed='true'] { background: var(--accent-primary); color: var(--bg-secondary); }
+.room-badge {
+  min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; display: inline-grid; place-items: center;
+  font-size: 9.5px; font-weight: 700; background: var(--accent-warning); color: var(--bg-secondary);
+}
+.room-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+.room-strip {
+  display: flex; align-items: center; padding: 6px 8px; border: 1px solid var(--border-default); border-radius: 8px;
+  background: var(--bg-canvas); font-size: 10.5px; overflow-x: auto; white-space: nowrap;
+}
+.room-strip-item { display: inline-flex; align-items: center; }
+.room-step {
+  display: inline-flex; padding: 2px 7px; border-radius: 6px; border: 1.5px solid var(--border-default);
+  background: var(--surface-card); color: var(--text-secondary);
+}
+.room-step.done { border-color: var(--accent-success); }
+.room-step.live { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--ring); color: var(--text-primary); font-weight: 600; }
+.room-step.held {
+  border-color: var(--accent-warning); color: var(--text-primary); font-weight: 600;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-warning) 18%, transparent);
+}
+.room-wire { width: 12px; height: 2px; background: var(--text-muted); opacity: 0.45; flex: none; }
+.room-wire.done { background: var(--accent-success); opacity: 0.9; }
+.room-strip-meta { margin-left: auto; padding-left: 10px; color: var(--text-muted); font-family: var(--mono); font-size: 10px; }
+
+/* ---- feed ---- */
+.room-feed { flex: 1; min-height: 0; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 11px; }
+.room-empty { color: var(--text-secondary); line-height: 1.55; }
+.room-empty b { color: var(--text-primary); }
+.room-empty p { margin: 4px 0 0; }
+.room-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.room-chips .chip { font: inherit; font-size: 11.5px; text-align: left; }
+
+.room-you {
+  align-self: flex-end; max-width: 88%; padding: 7px 11px; border-radius: 12px 12px 3px 12px;
+  background: var(--accent-wash); border: 1px solid color-mix(in srgb, var(--accent-primary) 28%, transparent);
+  line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.room-to-line { display: block; font-size: 10px; color: var(--text-muted); margin-bottom: 1px; }
+
+.room-msg { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 9px; line-height: 1.5; }
+.room-av { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; color: var(--bg-secondary); }
+.room-msg-body { min-width: 0; }
+.room-who { display: flex; align-items: baseline; gap: 6px; font-size: 11.5px; font-weight: 700; margin-bottom: 1px; }
+.room-who small { font-weight: 400; font-size: 10.5px; color: var(--text-muted); }
+.room-text { color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.room-step-line {
+  display: flex; gap: 7px; align-items: baseline; margin-left: 33px; padding: 1px 0 1px 8px;
+  border-left: 2px solid var(--accent-warning); font-family: var(--mono); font-size: 11px; color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.room-step-line small { margin-left: auto; padding-left: 6px; color: var(--text-muted); font-family: inherit; white-space: nowrap; }
+.room-step-line em { color: var(--text-muted); font-style: normal; }
+.room-step-line.refused { border-left-color: var(--accent-error); }
+.room-think { margin-left: 33px; color: var(--text-muted); font-size: 11.5px; }
+.room-think summary { cursor: pointer; }
+.room-think p { margin: 4px 0 0; white-space: pre-wrap; }
+
+.room-indent { margin-left: 33px; }
+.room-error {
+  border: 1px solid var(--accent-error); border-radius: 7px; padding: 7px 10px; color: var(--accent-error);
+  overflow-wrap: anywhere;
+}
+.room-note { color: var(--text-muted); font-size: 11.5px; }
+.room-notice {
+  display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-radius: 7px;
+  border: 1px solid var(--border-default); background: var(--bg-primary); color: var(--text-secondary);
+}
+.room-notice span { flex: 1; overflow-wrap: anywhere; }
+.room-notice button { border: 0; background: none; color: var(--text-muted); cursor: pointer; padding: 2px; }
+
+.room-event {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 7px 10px;
+  border: 1px dashed var(--border-default); border-radius: 8px; color: var(--text-secondary); font-size: 11.5px;
+}
+.room-event .btn { padding: 3px 9px; font-size: 11px; }
+.room-preparing { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 11.5px; }
+.room-dots { display: inline-flex; gap: 3px; }
+.room-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent-primary); animation: room-pulse 1.2s ease-in-out infinite; }
+.room-dots i:nth-child(2) { animation-delay: 0.2s; }
+.room-dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes room-pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .room-dots i { animation: none; opacity: 0.7; } }
+
+.room-card { border: 1px solid var(--border-default); border-radius: 9px; background: var(--bg-primary); overflow: hidden; }
+.room-card.held { border-color: var(--accent-warning); }
+.room-card.held .room-card-head { background: color-mix(in srgb, var(--accent-warning) 10%, transparent); }
+.room-card.failing { border-color: var(--accent-error); }
+.room-card-head { padding: 7px 10px; border-bottom: 1px solid var(--border-default); font-size: 11.5px; font-weight: 600; }
+.room-card-body { padding: 9px 10px; color: var(--text-secondary); }
+.room-card-body p { margin: 0 0 6px; }
+.room-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.room-card-actions input {
+  flex: 1; min-width: 120px; padding: 5px 8px; font: inherit; border: 1px solid var(--border-default);
+  border-radius: 6px; background: var(--bg-secondary); color: var(--text-primary);
+}
+.room-list { margin: 0; padding-left: 16px; }
+.room-list li { margin: 2px 0; overflow-wrap: anywhere; }
+.room-list b { color: var(--text-primary); font-weight: 600; }
+
+.room-checks { list-style: none; margin: 3px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.room-checks li { display: flex; gap: 7px; align-items: center; color: var(--text-secondary); }
+.room-check {
+  width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--border-default); flex: none;
+  display: grid; place-items: center; color: var(--accent-success);
+}
+.room-checks li.done .room-check { border-color: var(--accent-success); }
+.room-checks li.done > span:nth-child(2) { color: var(--text-muted); text-decoration: line-through; }
+.room-checks li.active .room-check { border-color: var(--accent-primary); background: var(--accent-wash); }
+.room-checks li.active > span:nth-child(2) { color: var(--text-primary); font-weight: 600; }
+
+.room-section {
+  font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 700; color: var(--text-muted);
+  margin-top: 4px;
+}
+.room-proc {
+  display: block; width: 100%; text-align: left; padding: 7px 10px; border: 1px solid var(--border-default);
+  border-radius: 7px; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; font: inherit;
+}
+.room-proc:hover { border-color: var(--accent-primary); }
+.room-proc-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.room-proc-state { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.room-proc-state.running { color: var(--accent-primary); }
+.room-proc-state.waiting { color: var(--accent-warning); }
+.room-proc-state.failed { color: var(--accent-error); }
+.room-proc-state.finished { color: var(--text-muted); }
+.room-proc-line { display: block; font-size: 10.5px; color: var(--text-secondary); margin-top: 1px; }
+
+/* ---- composer ---- */
+.room-compose {
+  flex: none; position: relative; border-top: 1px solid var(--border-default); padding: 9px 12px 8px;
+  display: flex; flex-direction: column; gap: 6px; background: var(--bg-secondary);
+}
+.room-compose textarea {
+  width: 100%; box-sizing: border-box; resize: none; min-height: 52px; max-height: 160px; padding: 8px 10px;
+  border: 1px solid var(--border-default); border-radius: 9px; background: var(--bg-primary);
+  color: var(--text-primary); font: inherit; font-size: 12.5px; line-height: 1.5;
+}
+.room-compose-foot { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px 8px; font-size: 11px; color: var(--text-muted); min-width: 0; }
+.room-compose-foot > * { flex: none; }
+.room-compose-foot .grow { flex: 1; min-width: 0; }
+.room-keys { min-width: 0; flex: 0 1 auto !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* In a narrow side bar the Send button keeps its place on the line: the
+   keyboard hint and the meter's bar step aside first. */
+.room-compose { container-type: inline-size; }
+@container (max-width: 400px) {
+  .room-keys, .room-meter-bar { display: none; }
+}
+.room-to { display: inline-flex; align-items: center; gap: 5px; }
+.room-to select {
+  font: inherit; font-size: 11px; color: var(--text-secondary); background: var(--bg-primary);
+  border: 1px solid var(--border-default); border-radius: 6px; padding: 2px 4px; max-width: 150px;
+}
+.room-meter { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.room-meter-bar { width: 52px; height: 4px; border-radius: 4px; background: var(--border-default); overflow: hidden; display: inline-block; }
+.room-meter-bar i { display: block; height: 100%; background: var(--accent-primary); }
+.room-suggest {
+  position: absolute; left: 12px; right: 12px; bottom: calc(100% - 4px); z-index: 5;
+  display: flex; flex-direction: column; padding: 4px; border: 1px solid var(--border-default); border-radius: 8px;
+  background: var(--surface-panel); box-shadow: var(--shadow-md);
+}
+.room-suggest button {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border: 0; border-radius: 5px;
+  background: none; color: var(--text-primary); font: inherit; cursor: pointer; text-align: left;
+}
+.room-suggest button:first-child, .room-suggest button:hover { background: var(--accent-wash); }
+.room-suggest span { color: var(--text-muted); font-size: 11px; }
+
+/* Narrow side bars: the shortcut hint goes first, then the meter's bar;
+   Send stays on the line. */
+@media (max-width: 480px) {
+  .room-keys { display: none; }
+}
+@media (max-width: 360px) {
+  .room-meter-bar { display: none; }
+  .room-modes button { padding: 4px 7px; }
+}
+
+/* Teaching from a reply: the actions show on hover or keyboard focus, and
+   stay while the teach box is open. */
+.room-hover-bar { display: flex; gap: 4px; margin-top: 5px; opacity: 0; transition: opacity 120ms; }
+.room-msg:hover .room-hover-bar, .room-msg:focus-within .room-hover-bar, .room-hover-bar.open { opacity: 1; }
+.room-hover-bar button {
+  border: 1px solid var(--border-default); background: var(--bg-primary); color: var(--text-secondary);
+  border-radius: 6px; font: inherit; font-size: 11px; padding: 2px 8px; cursor: pointer;
+}
+.room-hover-bar button:hover:not(:disabled), .room-hover-bar button[aria-pressed='true'] {
+  border-color: var(--accent-primary); color: var(--accent-primary); background: var(--accent-wash);
+}
+.room-teach { margin-top: 8px; padding: 10px; border: 1px solid var(--accent-primary); border-radius: 9px; background: var(--accent-wash); display: flex; flex-direction: column; gap: 6px; }
+.room-teach label { font-size: 11px; font-weight: 600; color: var(--text-primary); }
+.room-teach textarea {
+  width: 100%; box-sizing: border-box; resize: vertical; padding: 7px 9px; border: 1px solid var(--border-default);
+  border-radius: 7px; background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: 12px;
+}
+.room-teach .room-hint { margin: 0; font-size: 11px; color: var(--text-secondary); line-height: 1.45; }
+.room-teach-actions { display: flex; justify-content: flex-end; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .room-hover-bar { transition: none; } }
+
+/* Suggested first messages, from the entrypoint's starters. */
+.room-starters { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-top: 12px; }
+.room-starters > span { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.room-starter {
+  text-align: left; padding: 7px 10px; border: 1px solid var(--border-default); border-radius: 8px; cursor: pointer;
+  background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: 12.5px; line-height: 1.4;
+}
+.room-starter:hover { border-color: var(--accent-primary); }
+.room-starter:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+
+/* Schedules in the Watch tab (Schedules.tsx). */
+.room-section-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.room-section-row .link { text-transform: none; letter-spacing: 0; font-size: 11.5px; font-weight: 600; }
+.room-hint { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--text-muted); }
+.room-card.schedule .room-card-head { display: flex; justify-content: space-between; gap: 8px; }
+.room-card.schedule.paused { opacity: 0.75; }
+.schedule-message { margin: 0 0 4px; font-size: 12.5px; color: var(--text-primary); }
+.schedule-meta { margin: 0; font-size: 11.5px; color: var(--text-muted); }
+.schedule-note { margin: 4px 0 0; font-size: 11.5px; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.schedule-outcome.completed { color: var(--accent-success); font-weight: 600; }
+.schedule-outcome.waiting { color: var(--accent-warning); font-weight: 600; }
+.schedule-outcome.failed { color: var(--accent-error); font-weight: 600; }
+.schedule-form { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; }
+.schedule-form .room-card-actions { margin-top: 2px; }
+.schedule-form label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+.schedule-form textarea, .schedule-form select, .schedule-form input {
+  font: inherit; font-size: 12.5px; padding: 6px 8px; border: 1px solid var(--controls-border); border-radius: 7px;
+  background: var(--bg-primary); color: var(--text-primary);
+}
+.schedule-form textarea { resize: vertical; }
+.schedule-when { display: flex; flex-wrap: wrap; gap: 6px; }
+.schedule-when .mono { font-family: var(--mono); flex: 1 1 140px; }

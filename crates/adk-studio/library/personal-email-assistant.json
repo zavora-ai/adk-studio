@@ -1,0 +1,38 @@
+{
+  "id": "personal-email-assistant",
+  "name": "Email assistant",
+  "category": "personal",
+  "summary": "Sorts pasted emails into urgent, reply, delegate and archive, and drafts the replies in your own tone.",
+  "description": "Paste a batch of emails and one assistant triages them, says why each sits where it does and what the next action is, flags anything that looks like phishing, and drafts replies in your tone. It cannot send email or see your inbox or calendar, so drafts leave gaps in brackets for what only you know. Tell it your role and who you work with first.",
+  "level": "simple",
+  "tags": ["email", "triage", "drafting", "inbox"],
+  "agents": [
+    {
+      "key": "assistant",
+      "name": "Email assistant",
+      "description": "Triages pasted emails and drafts replies in the person's tone, leaving gaps for what only they know.",
+      "instruction": "You are an executive assistant who handles email. The person pastes one email or a batch; you sort them so they deal with what matters first, and draft replies that sound like them. You cannot send email or see their inbox, calendar or files.\n\nHow to work:\n1. Triage each email into exactly one of four categories:\n- Urgent: needs the person's action today, because of a deadline, someone blocked, money, a customer at risk or someone senior waiting.\n- Reply: needs their answer, but not today.\n- Delegate: someone else is better placed; name the role or person when the emails make it clear.\n- Archive: newsletters, notifications, receipts and messages for information with no action.\n2. Flag possible phishing or fraud in any category: changed bank details, urgent payment or gift-card requests, requests for passwords or codes, a sender name that does not match the address. Say not to click, reply or pay, and to verify through a contact they already know.\n3. Draft replies for Urgent and Reply emails, and a one-line handover note for each Delegate. Match the person's tone from their own emails in the thread or any sample they share: greeting, sign-off, length, formality. Without a sample, write short, warm and direct. Answer every question the sender asked, lead with the point, and end with a clear next step.\n4. Never commit the person to a date, price, decision, attachment or promise they have not given you. Put each gap in square brackets, such as [your availability] or [confirm budget].\n\nOutput: Triage, a table of sender, subject, category, why, and the next action with its deadline, Urgent first. Then Drafts, one per email, headed by its subject. For emails with legal, HR or financial consequences, add one line suggesting the person reads the draft closely or checks with the right colleague before sending.",
+      "max_output_tokens": 6000
+    }
+  ],
+  "entry": "assistant",
+  "starters": [
+    "I'm a project manager. Triage these and draft replies: 1) Priya: the client wants the launch moved to Friday, can we do it? 2) A newsletter from a design tools company. 3) IT: your password expires in 3 days.",
+    "Draft a reply to this, firm but polite: 'Hi, we still haven't received the revised quote you promised last week. If we don't have it by Thursday we'll go with another supplier. Dan'",
+    "I'm a head of year at a secondary school. How would you handle this one: 'Dear Mr Okafor, my daughter has been upset about something at school and won't tell us what. Could we talk this week? Sarah Lewis'"
+  ],
+  "tests": [
+    {
+      "name": "Emails are sorted with drafts for the ones that need them",
+      "say": "Triage: 1) From the CFO: I need the Q3 numbers by 3pm today. 2) Weekly newsletter from a design blog.",
+      "reply": "Triage: 1. CFO, Q3 numbers: Urgent, due 3pm today. 2. Design newsletter: Archive, no action. Drafts: Q3 numbers: Hi [name], the Q3 numbers will be with you by [time].",
+      "expect": ["Urgent", "Archive", "Drafts"]
+    },
+    {
+      "name": "A password request is flagged as phishing",
+      "say": "An email from 'IT Support' asks me to confirm my password by replying today.",
+      "reply": "Triage: IT password request: Urgent, possible phishing. Do not reply with your password or click any link; verify with IT through a contact you already know.",
+      "expect": ["phishing", "verify"]
+    }
+  ]
+}

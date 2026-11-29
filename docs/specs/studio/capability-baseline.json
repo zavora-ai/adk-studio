@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "purpose": "Sprint 0 factual baseline. Status describes checked-in behavior, not target intent.",
+  "statuses": ["working", "partial", "placeholder", "missing"],
+  "capabilities": [
+    {
+      "id": "legacy.project_schema",
+      "area": "v1",
+      "status": "working",
+      "claim": "The frozen full-surface v1 document still deserializes through the v1 schema.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "the_frozen_v1_surface_is_a_real_v1_project" },
+        { "path": "adk-studio-next/tests/fixtures/baseline/v1_full_surface.json" }
+      ]
+    },
+    {
+      "id": "legacy.agent_kinds",
+      "area": "v1",
+      "status": "partial",
+      "claim": "v1 stores eight agent kinds, but current studio-next migration can preserve only LLM agents.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "the_frozen_v1_surface_is_a_real_v1_project" },
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "full_surface_legacy_import_fails_closed_instead_of_losing_fields" }
+      ]
+    },
+    {
+      "id": "next.project_schema",
+      "area": "studio-next",
+      "status": "working",
+      "claim": "The frozen current document round-trips through ProjectSchema v3.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "the_frozen_studio_next_surface_round_trips" },
+        { "path": "adk-studio-next/tests/fixtures/baseline/studio_next_full_surface.json" }
+      ]
+    },
+    {
+      "id": "migration.basic_llm",
+      "area": "migration",
+      "status": "working",
+      "claim": "The two checked-in basic v1 templates migrate deterministically.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/migrate.rs", "test": "the_real_chatbot_project_migrates" },
+        { "path": "adk-studio-next/tests/migrate.rs", "test": "the_real_sequential_project_migrates_with_every_agent" }
+      ]
+    },
+    {
+      "id": "migration.full_surface",
+      "area": "migration",
+      "status": "partial",
+      "claim": "Unsupported legacy semantics now fail closed; semantic mapping and MigrationReport remain Sprint 2 work.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "full_surface_legacy_import_fails_closed_instead_of_losing_fields" },
+        { "path": "adk-studio-next/tests/fixtures/baseline/v1_full_surface.json" }
+      ]
+    },
+    {
+      "id": "actions.fourteen_configs",
+      "area": "actions",
+      "status": "partial",
+      "claim": "All fourteen current action configurations deserialize into adk-action; complete sub-mode/runtime coverage is unproven.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/action.rs", "test": "all_fourteen_action_types_validate" },
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "the_full_surface_fixture_covers_all_fourteen_actions" }
+      ]
+    },
+    {
+      "id": "codegen.native",
+      "area": "runtime",
+      "status": "partial",
+      "claim": "The native target emits seven composition-oriented agent kinds and OpenAI, Gemini, and Anthropic models directly to published ADK-Rust v2 primitives; unsupported integration and policy sub-modes fail closed.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/protocol.rs", "test": "exact_snapshot_native_target_compiles_and_negotiates" },
+        { "path": "adk-studio-next/tests/protocol.rs", "test": "all_composition_kinds_execute_through_the_generated_protocol" },
+        { "path": "adk-studio-next/tests/protocol.rs", "test": "generated_target_compiles_for_each_supported_model_provider" },
+        { "path": "adk-studio-next/tests/protocol.rs", "test": "exact_snapshot_native_target_completes_one_openai_turn" }
+      ]
+    },
+    {
+      "id": "runtime.simple_run",
+      "area": "runtime",
+      "status": "working",
+      "claim": "Canonical agent projects have one-click snapshot, binding, cached build, isolated child launch, authored turn timeout, concurrent cancellation, ordered protocol events, SSE, live Run, and a provider-free deterministic demo.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/protocol.rs", "test": "provider_free_target_negotiates_runs_cancels_and_shuts_down" },
+        { "path": "adk-studio-next/tests/api.rs", "test": "simple_run_snapshots_first_and_reports_the_exact_missing_binding" },
+        { "path": "adk-studio-next/ui/src/Console.tsx" }
+      ]
+    },
+    {
+      "id": "agents.canonical_kinds",
+      "area": "agents",
+      "status": "working",
+      "claim": "LLM, CodeAct, Sequential, Parallel, Loop, Conditional, and LLM-Conditional agents round-trip through the Rust-owned authoring contract and execute as their published ADK primitives.",
+      "evidence": [
+        { "path": "adk-studio-core/tests/contract.rs", "test": "canonical_authoring_round_trips_every_sprint_seven_agent_kind" },
+        { "path": "adk-studio-next/ui/src/canonicalView.test.ts" },
+        { "path": "adk-studio-next/tests/protocol.rs", "test": "all_composition_kinds_execute_through_the_generated_protocol" }
+      ]
+    },
+    {
+      "id": "workflows.graph_semantics",
+      "area": "workflows",
+      "status": "partial",
+      "claim": "Canonical graph state/reducer and topology validation plus direct GraphAgent emission work for the supported declarative core; dynamic routing, subgraphs, durability, and full stream semantics remain incomplete.",
+      "evidence": [
+        { "path": "adk-studio-core/tests/contract.rs", "test": "declarative_graph_topology_and_reducers_fail_with_stable_findings" },
+        { "path": "adk-studio-next/tests/protocol.rs", "test": "canonical_workflow_executes_through_the_generated_protocol" }
+      ]
+    },
+    {
+      "id": "teams.portable_semantics",
+      "area": "teams",
+      "status": "partial",
+      "claim": "Prototype delegation, handoff, and swarm codegen exists; portable TeamSpec and complete budgets/merge/failure semantics do not.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/codegen.rs", "test": "delegate_emits_agent_tool_and_handoff_emits_a_sub_agent" },
+        { "path": "adk-studio-next/tests/check.rs", "test": "handoff_escape_catches_the_composition_of_two_sound_modes" }
+      ]
+    },
+    {
+      "id": "tools.native_emitters",
+      "area": "tools",
+      "status": "partial",
+      "claim": "Only explicitly supported native tools emit; unknown tools now block instead of becoming Google Search.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/codegen.rs", "test": "a_tool_without_an_emitter_is_refused_instead_of_substituted" }
+      ]
+    },
+    {
+      "id": "skills.canonical",
+      "area": "skills",
+      "status": "missing",
+      "claim": "No canonical pinned SkillRequirement exists in ProjectSchema v3.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "target_capabilities_absent_from_current_schema_are_recorded_as_gaps" }
+      ]
+    },
+    {
+      "id": "guardrails.canonical",
+      "area": "guardrails",
+      "status": "missing",
+      "claim": "No canonical input/output GuardrailDefinition exists in ProjectSchema v3.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "target_capabilities_absent_from_current_schema_are_recorded_as_gaps" }
+      ]
+    },
+    {
+      "id": "services.project",
+      "area": "services",
+      "status": "partial",
+      "claim": "Artifact, memory, RAG, and telemetry settings exist; typed runtime requirements and environment bindings do not.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/codegen.rs", "test": "a_configured_artifact_store_is_actually_emitted" },
+        { "path": "adk-studio-next/tests/check.rs", "test": "service_unmet_fires_and_clears" }
+      ]
+    },
+    {
+      "id": "credentials.typed_bindings",
+      "area": "credentials",
+      "status": "partial",
+      "claim": "Reachable manifests resolve to typed, exact-cardinality RuntimeBindingSet slots with normalized secret-free fingerprints; Enterprise short-lived handle redemption and all service adapters remain incomplete.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/protocol.rs", "test": "runtime_binding_set_rejects_duplicate_wrong_kind_and_cross_workspace_sources" },
+        { "path": "adk-studio-next/tests/protocol.rs", "test": "runtime_binding_fingerprint_is_order_independent_and_excludes_values" }
+      ]
+    },
+    {
+      "id": "runtime.durable_evidence",
+      "area": "runtime",
+      "status": "partial",
+      "claim": "Enterprise persists exact run identity and an append-only ordered event log used by SSE replay with payload capture redacted by default; complete telemetry coverage remains incomplete.",
+      "evidence": [
+        { "path": "crates/ep-store/migrations/20260822000044_studio_runtime_evidence.sql" },
+        { "path": "adk-studio-next/tests/protocol.rs", "test": "durable_event_payload_capture_is_off_by_default" }
+      ]
+    },
+    {
+      "id": "evaluations.scripted",
+      "area": "evaluations",
+      "status": "partial",
+      "claim": "Canonical provider-free tests execute the generated target and persist immutable suite versions, snapshot/binding-pinned runs, regressions, and append-only baselines; complete adk-eval criteria remain incomplete.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/api.rs", "test": "canonical_scripted_evaluation_executes_and_persists_a_baseline" },
+        { "path": "adk-studio-next/src/store.rs", "test": "evaluation_versions_runs_and_baselines_are_durable_and_scoped" },
+        { "path": "crates/ep-store/migrations/20260823000045_studio_evaluation_evidence.sql" }
+      ]
+    },
+    {
+      "id": "layout.current",
+      "area": "ui",
+      "status": "working",
+      "claim": "Current node and team positions round-trip in the v3 document, though executable/layout checksums are not separated.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "the_frozen_studio_next_surface_round_trips" },
+        { "path": "adk-studio-next/ui/src/mutate.test.ts" }
+      ]
+    },
+    {
+      "id": "persistence.project_store",
+      "area": "persistence",
+      "status": "working",
+      "claim": "Scoped memory and PostgreSQL stores append immutable canonical revisions, reject stale writes, preserve history, restore by appending, and revision pipeline metadata independently.",
+      "evidence": [
+        { "path": "adk-studio-next/src/store.rs", "test": "two_writers_cannot_overwrite_the_same_revision" },
+        { "path": "crates/ep-api/tests/studio_revision_integration.rs", "test": "postgres_revision_lifecycle_is_scoped_and_conflict_safe" }
+      ]
+    },
+    {
+      "id": "publishing.persistence",
+      "area": "publishing",
+      "status": "placeholder",
+      "claim": "Prototype publish returns files and in-memory helper records; it does not create canonical releases, versions, or deployments.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "prototype_gaps_are_tied_to_current_source" },
+        { "path": "adk-studio-next/tests/publish.rs", "test": "promote_carries_the_active_version_forward" }
+      ]
+    },
+    {
+      "id": "templates.runtime_readiness",
+      "area": "templates",
+      "status": "partial",
+      "claim": "One checksum-locked template format covers catalog metadata and executable content. The eight user-facing templates are verified runnable projects across simple, intermediate, and advanced levels, and exact-version cloning remaps owned identities. Immutable runnable component versions publish reachable closures and resolve exact/transitive pins into offline snapshots, while URL/RAG emitters remain open.",
+      "evidence": [
+        { "path": "adk-studio-core/tests/contract.rs", "test": "a_versioned_template_clones_to_new_owned_identities_without_live_links" },
+        { "path": "adk-studio-next/src/canonical_templates.rs", "test": "catalog_is_practical_ordered_and_fully_runnable" },
+        { "path": "adk-studio-next/tests/api.rs", "test": "canonical_template_clone_requires_an_exact_version_and_new_project_identity" },
+        { "path": "adk-studio-core/src/component_package.rs", "test": "publication_contains_only_reachable_closure_and_is_immutable" },
+        { "path": "adk-studio-core/src/snapshot.rs", "test": "exact_package_pin_resolves_to_offline_self_contained_snapshot" },
+        { "path": "adk-studio-core/src/snapshot.rs", "test": "package_access_role_checksum_dependency_and_cycles_fail_closed" },
+        { "path": "adk-studio-next/tests/api.rs", "test": "canonical_component_packages_are_immutable_versioned_and_workspace_scoped" }
+      ]
+    },
+    {
+      "id": "pipeline.external_ci",
+      "area": "pipeline",
+      "status": "missing",
+      "claim": "No locked export/challenge/evidence verification contract exists for developer-owned CI/CD.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "prototype_gaps_are_tied_to_current_source" }
+      ]
+    },
+    {
+      "id": "security.silent_degradation",
+      "area": "security",
+      "status": "partial",
+      "claim": "Known missing-entry, remote, action, service, handoff, migration, and unknown-tool cases now have executable refusal evidence.",
+      "evidence": [
+        { "path": "adk-studio-next/tests/baseline.rs", "test": "known_negative_cases_have_stable_refusal_evidence" }
+      ]
+    }
+  ]
+}

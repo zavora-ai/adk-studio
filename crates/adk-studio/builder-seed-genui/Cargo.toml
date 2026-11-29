@@ -1,0 +1,28 @@
+[package]
+name = "studio-builder-seed"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+adk-agent = { version = "=3.0.0", features = ["codeact", "team-tools"] }
+adk-codeact-monty = "=3.0.0"
+adk-core = "=3.0.0"
+adk-action = "=3.0.0"
+adk-graph = { version = "=3.0.0", features = ["action-full"] }
+adk-model = { version = "=3.0.0", features = ["gemini", "openai", "anthropic"] }
+adk-managed = "=3.0.0"
+adk-runner = "=3.0.0"
+adk-session = "=3.0.0"
+adk-surface = { version = "=3.0.0", features = ["genui"] }
+adk-ui = "=3.0.0"
+adk-tool = { version = "=3.0.0", features = ["mcp", "http-transport"] }
+anyhow = "=1.0.104"
+async-trait = "=0.1.92"
+get-size2 = "=0.10.1"
+serde_json = "=1.0.154"
+tokio = { version = "=1.54.1", features = ["full"] }
+tokio-stream = "=0.1.19"
+uuid = { version = "=1.29.2", features = ["v4"] }
+
+[workspace]

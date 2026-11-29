@@ -34,3 +34,14 @@ ui/screenshots/
 
 # Proptest regressions
 *.proptest-regressions
+
+# Local adk-rust patch (see .cargo/config.toml.example)
+.cargo/config.toml
+
+# Extension build output
+extension/node_modules/
+extension/dist/
+*.tsbuildinfo
+*.vsix
+.studio-shots/
+crates/adk-studio/ui-dist/

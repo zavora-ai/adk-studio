@@ -1,0 +1,59 @@
+/* ---- processes: the runs list in the left panel, and the run panel ----
+   Built from the furniture already on the page (.phead, .pfil/.pf, .vt,
+   .section, .row, .gtrack). Only what those do not cover is defined here, and
+   every colour is a theme token. */
+
+/* The Palette / Processes toggle: the .vt pattern with words, not icons. */
+.vt.words { margin-left: 0; }
+.vt.words button {
+  width: auto; height: 22px; padding: 0 8px; font: inherit; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.vt.words button:hover { color: var(--accent-primary); }
+.vt.words .nd { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-warning); }
+.proc-clear { margin-left: auto; padding: 0; white-space: nowrap; }
+.proc-clear[disabled] { opacity: 0.45; cursor: default; }
+.proc-clear[disabled]:hover { color: var(--text-muted); }
+
+.proc {
+  display: grid; gap: 3px; width: 100%; text-align: left; font: inherit; cursor: pointer;
+  padding: 8px 10px; margin-bottom: 6px; border-radius: 8px;
+  border: 1px solid var(--border-default); background: var(--bg-primary); color: var(--text-primary);
+}
+.proc:hover { border-color: var(--accent-primary); }
+.proc:focus-visible { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--ring); }
+.proc[disabled] { cursor: progress; opacity: 0.7; }
+.proc.attached { border-color: var(--accent-primary); background: var(--accent-wash); }
+.proc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.proc-name {
+  min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.proc-name b { font-weight: 600; }
+.proc-entry { color: var(--text-secondary); }
+.proc-state { flex: none; font-size: 10.5px; font-weight: 700; }
+.proc-state.running { color: var(--accent-primary); }
+.proc-state.waiting { color: var(--accent-warning); }
+.proc-state.finished { color: var(--accent-success); }
+.proc-state.failed { color: var(--accent-error); }
+.proc-line {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-size: 11px; line-height: 1.45; color: var(--text-secondary);
+}
+.proc-time { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.proc-go { font-size: 10.5px; font-weight: 600; color: var(--accent-warning); }
+
+/* ---- run panel: budget and steer, at the top of Inspect ---- */
+.run-budget .row { border-bottom: 0; padding-bottom: 7px; }
+.budget-track { height: 5px; margin-bottom: 0; }
+.budget-track.near .gfill { background: var(--accent-warning); }
+.budget-track.spent .gfill { background: var(--accent-error); }
+.budget-near { color: var(--accent-warning); }
+.budget-spent { color: var(--accent-error); }
+.run-steer .field { max-width: none; margin-bottom: 0; }
+.run-steer .actions { margin-top: 8px; }
+.run-steer .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+.run-steer textarea[disabled] { opacity: 0.6; }
+
+/* The topbar chip is a button; it should look pressable, not like a label. */
+button.chip.waiting-chip:hover { background: color-mix(in srgb, var(--accent-warning) 10%, transparent); }
