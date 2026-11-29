@@ -3801,6 +3801,7 @@ impl IntoResponse for RunApiError {
             | LocalRunError::IncompatibleBindingSource { .. }
             | LocalRunError::UnexpectedEnvironmentVariable(_)
             | LocalRunError::InvalidEnvironmentVariable(_)
+            | LocalRunError::InvalidEndpoint(_)
             | LocalRunError::InvalidInput(_)
             | LocalRunError::ArtifactMismatch(_)
             | LocalRunError::NativeTarget(crate::native_target::NativeTargetError::Unsupported(

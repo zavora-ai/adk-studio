@@ -389,11 +389,18 @@ pub(crate) mod provider {
         match p {
             // Gemini takes the key and model directly.
             Provider::Gemini => format!("Arc::new(GeminiModel::new(&api_key, \"{model}\")?)"),
-            Provider::OpenAi => {
-                format!("Arc::new(OpenAIClient::new(OpenAIConfig::new(&api_key, \"{model}\"))?)")
-            }
+            // OPENAI_BASE_URL / ANTHROPIC_BASE_URL point the program at an
+            // endpoint of the person's own, as the providers' SDKs do; through
+            // one, OpenAI is spoken to over Chat Completions only.
+            Provider::OpenAi => format!(
+                "Arc::new(match std::env::var(\"OPENAI_BASE_URL\").ok().filter(|url| !url.trim().is_empty()) {{ \
+                 Some(url) => OpenAIClient::compatible(&api_key, url, \"{model}\")?, \
+                 None => OpenAIClient::new(OpenAIConfig::new(&api_key, \"{model}\"))? }})"
+            ),
             Provider::Anthropic => format!(
-                "Arc::new(AnthropicClient::new(AnthropicConfig::new(&api_key, \"{model}\"))?)"
+                "Arc::new(AnthropicClient::new(match std::env::var(\"ANTHROPIC_BASE_URL\").ok().filter(|url| !url.trim().is_empty()) {{ \
+                 Some(url) => AnthropicConfig::new(&api_key, \"{model}\").with_base_url(url), \
+                 None => AnthropicConfig::new(&api_key, \"{model}\") }})?)"
             ),
         }
     }

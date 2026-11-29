@@ -14,6 +14,7 @@ pub mod compare;
 pub mod cutover;
 pub mod describe;
 pub mod drawn;
+pub mod endpoints;
 pub mod eval;
 pub mod evaluation_evidence;
 pub mod external_deploy;

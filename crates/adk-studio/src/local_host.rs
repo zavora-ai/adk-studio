@@ -136,6 +136,7 @@ fn workspace_routes(host: LocalHost) -> Router {
         )
         .route("/schedules/{id}/run", axum::routing::post(run_schedule))
         .route("/runs/{id}/continue", axum::routing::post(continue_run))
+        .route("/models", get(provider_models))
         .route("/builder", get(builder_availability))
         .route("/builder/sessions", axum::routing::post(start_builder))
         .route("/builder/sessions/latest", get(latest_builder))
@@ -404,6 +405,38 @@ async fn continue_run(
         "continues": id,
         "remembered": remembered,
     })))
+}
+
+#[derive(serde::Deserialize)]
+struct ModelsQuery {
+    provider: String,
+    /// Ask the endpoint again rather than use the list kept from earlier.
+    #[serde(default)]
+    refresh: bool,
+}
+
+/// The models a provider offers at the endpoint Studio reaches it at: its own,
+/// or the one set with `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL`. A failure
+/// still names the endpoint, so the person sees which address was asked.
+async fn provider_models(
+    axum::extract::Query(query): axum::extract::Query<ModelsQuery>,
+) -> Result<Json<crate::endpoints::ModelList>, Response> {
+    crate::endpoints::list_models(&query.provider, query.refresh)
+        .await
+        .map(Json)
+        .map_err(|error| {
+            let status = if error.is_callers() {
+                StatusCode::UNPROCESSABLE_ENTITY
+            } else {
+                StatusCode::BAD_GATEWAY
+            };
+            let endpoint = crate::endpoints::endpoint(&query.provider).ok();
+            (
+                status,
+                Json(serde_json::json!({ "error": error.to_string(), "endpoint": endpoint })),
+            )
+                .into_response()
+        })
 }
 
 async fn builder_availability() -> Json<crate::builder::BuilderAvailability> {

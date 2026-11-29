@@ -161,6 +161,19 @@ pub struct BuilderAvailability {
     /// What to do when it is not available.
     pub reason: Option<String>,
     pub token_budget: u64,
+    /// The provider's endpoint, when it is one set with `OPENAI_BASE_URL` or
+    /// `ANTHROPIC_BASE_URL` rather than the provider's own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub endpoint: Option<String>,
+}
+
+/// The model the builder runs on.
+struct Chosen {
+    provider: &'static str,
+    model: String,
+    key: String,
+    /// The person's own endpoint for the provider, if they set one.
+    base_url: Option<String>,
 }
 
 fn token_budget() -> u64 {
@@ -179,7 +192,7 @@ fn env(name: &str) -> Option<String> {
 
 /// Provider and model for the builder: an explicit choice, else the first
 /// provider that has a key, Anthropic first.
-fn choose_model() -> Result<(&'static str, String, String), String> {
+fn choose_model() -> Result<Chosen, String> {
     let model_override = env("ADK_STUDIO_BUILDER_MODEL");
     let candidates: [(&'static str, &[&str], &str); 3] = [
         ("anthropic", &["ANTHROPIC_API_KEY"], "claude-opus-5-5"),
@@ -197,7 +210,8 @@ fn choose_model() -> Result<(&'static str, String, String), String> {
         }
         if let Some(key) = variables.iter().find_map(|variable| env(variable)) {
             let model = model_override.unwrap_or_else(|| default_model.to_string());
-            return Ok((provider, model, key));
+            let base_url = crate::endpoints::base_url(provider)?;
+            return Ok(Chosen { provider, model, key, base_url });
         }
     }
     Err(match wanted {
@@ -213,12 +227,13 @@ fn choose_model() -> Result<(&'static str, String, String), String> {
 
 pub fn availability() -> BuilderAvailability {
     match choose_model() {
-        Ok((provider, model, _)) => BuilderAvailability {
+        Ok(chosen) => BuilderAvailability {
             available: true,
-            provider: Some(provider),
-            model: Some(model),
+            provider: Some(chosen.provider),
+            model: Some(chosen.model),
             reason: None,
             token_budget: token_budget(),
+            endpoint: chosen.base_url,
         },
         Err(reason) => BuilderAvailability {
             available: false,
@@ -226,21 +241,29 @@ pub fn availability() -> BuilderAvailability {
             model: None,
             reason: Some(reason),
             token_budget: token_budget(),
+            endpoint: None,
         },
     }
 }
 
 fn build_model() -> Result<Arc<dyn Llm>, String> {
-    let (provider, model, key) = choose_model()?;
+    let Chosen { provider, model, key, base_url } = choose_model()?;
     let built: anyhow::Result<Arc<dyn Llm>> = (|| {
         Ok(match provider {
-            "anthropic" => Arc::new(adk_model::AnthropicClient::new(
-                adk_model::anthropic::AnthropicConfig::new(key, model),
-            )?) as Arc<dyn Llm>,
+            "anthropic" => {
+                let mut config = adk_model::anthropic::AnthropicConfig::new(key, model);
+                if let Some(url) = base_url {
+                    config = config.with_base_url(url);
+                }
+                Arc::new(adk_model::AnthropicClient::new(config)?) as Arc<dyn Llm>
+            }
             "gemini" => Arc::new(adk_model::GeminiModel::new(key, model)?),
-            _ => Arc::new(adk_model::OpenAIClient::new(adk_model::OpenAIConfig::new(
-                key, model,
-            ))?),
+            _ => match base_url {
+                Some(url) => Arc::new(adk_model::OpenAIClient::compatible(key, url, model)?),
+                None => Arc::new(adk_model::OpenAIClient::new(adk_model::OpenAIConfig::new(
+                    key, model,
+                ))?),
+            },
         })
     })();
     built.map_err(|error| format!("could not set up the {provider} model: {error}"))

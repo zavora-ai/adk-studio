@@ -281,6 +281,24 @@ async function platformReq<T>(path: string): Promise<T> {
   return (text ? JSON.parse(text) : null) as T;
 }
 
+/** Where Studio reaches a provider: its own endpoint, or one the person set
+ *  with OPENAI_BASE_URL or ANTHROPIC_BASE_URL. */
+export interface ModelEndpoint {
+  provider: string;
+  url: string;
+  custom: boolean;
+  /** The variable that set it, when `custom`. */
+  variable?: string;
+}
+
+/** `GET /models?provider=…`: the models an endpoint offers for conversation. */
+export interface ModelList {
+  endpoint: ModelEndpoint;
+  models: { id: string; name?: string }[];
+  /** Listed models that cannot hold a conversation (embeddings, speech, images). */
+  hidden: number;
+}
+
 export interface CanonicalProjectSummary {
   id: string;
   name: string;
@@ -586,6 +604,9 @@ export const canonicalApi = {
     }),
   templates: () => canonicalReq<CanonicalTemplatePackage[]>('/templates'),
   library: () => canonicalReq<LibraryListing>('/library'),
+  /** The models a provider offers at the endpoint Studio reaches it at. */
+  models: (provider: string, refresh = false) =>
+    canonicalReq<ModelList>(`/models?provider=${encodeURIComponent(provider)}${refresh ? '&refresh=true' : ''}`),
   addLibraryTemplate: (projectId: string, expectedRevision: number, templateId: string) =>
     canonicalReq<LoadedAuthoringProject & { added: LibraryAdded }>(
       `/projects/${projectId}/library/${encodeURIComponent(templateId)}`,

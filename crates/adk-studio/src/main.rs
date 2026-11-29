@@ -161,6 +161,16 @@ enum Command {
         #[command(subcommand)]
         action: ScheduleAction,
     },
+    /// List the models a provider offers at the endpoint Studio reaches it at:
+    /// its own, or one set with OPENAI_BASE_URL or ANTHROPIC_BASE_URL.
+    Models {
+        /// anthropic, gemini or openai; every provider with a key when left out.
+        #[arg(long)]
+        provider: Option<String>,
+        /// Print JSON for tools and CI.
+        #[arg(long)]
+        json: bool,
+    },
     /// List the agent library's templates, find them by words, or show one.
     Templates {
         /// Words to find, or a template's id to show it in full.
@@ -307,6 +317,7 @@ async fn main() -> ExitCode {
             ScheduleAction::Remove { id } => cli::schedule_remove(dir, &id).await,
             ScheduleAction::Run { id } => cli::schedule_run(dir, &id).await,
         },
+        Command::Models { provider, json } => cli::models(provider.as_deref(), json).await,
         Command::Templates { query, category, json } => {
             cli::templates(query.as_deref(), category.as_deref(), json)
         }

@@ -73,6 +73,32 @@ New projects default to Anthropic:
 export ANTHROPIC_API_KEY=...     # or GEMINI_API_KEY (GOOGLE_API_KEY works too) / OPENAI_API_KEY
 ```
 
+### Your own endpoint
+
+Point OpenAI or Anthropic at any server that speaks its API (a model on your own machine, a
+company or regional gateway, a router) with the variable the provider's own SDKs read:
+
+```bash
+export OPENAI_BASE_URL=http://localhost:8000/v1   # vLLM, Ollama, LM Studio, LiteLLM, most gateways
+export OPENAI_API_KEY=...                         # any value if the server does not check keys
+export ANTHROPIC_BASE_URL=https://gateway.example.com/anthropic   # anything that speaks the Messages API
+```
+
+The builder, every agent Studio runs, the preview and an exported project all use it, and
+`adk-studio models` (or the model field's suggestions, or `studio_models`) lists the models that
+endpoint offers, so you pick an id it has. A few things to know:
+
+- `OPENAI_BASE_URL` includes the `/v1`; `ANTHROPIC_BASE_URL` does not, as with the SDKs.
+- Through `OPENAI_BASE_URL`, Studio speaks Chat Completions only, which every compatible server has.
+- The library's templates name Claude models; on another endpoint, pick one of its models instead.
+  The builder uses `claude-opus-5-5` or `gpt-5-mini`; set `ADK_STUDIO_BUILDER_MODEL` to one the
+  endpoint offers.
+- Provider web search (**Searches the web**) runs on the provider's side, so most compatible
+  servers do not offer it.
+- Anthropic's key goes only over `https`, or `http` to this machine. A plain `http` address
+  elsewhere is refused before anything runs. An OpenAI-compatible server on your network may use
+  `http`, but its key then crosses the network unencrypted.
+
 ## Command line
 
 Every command takes `--dir <workspace>` (default: the current directory). Commands that report
@@ -83,6 +109,7 @@ something take `--json`, with the same fields the HTTP API and the MCP tools ret
 | `adk-studio serve [--port 8788] [--open] [--json]` | Serve the UI and API. `--port 0` picks a free port; `--json` prints one ready line for tools that start Studio. |
 | `adk-studio list` | List the projects in the workspace. |
 | `adk-studio new <name> [--start agent\|workflow\|team\|blank] [--template <id>]` | Create a project in its own folder, from a starting shape or a library template. |
+| `adk-studio models [--provider anthropic\|gemini\|openai]` | List the models each provider with a key offers, at its own endpoint or the one `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL` names. |
 | `adk-studio templates [words\|id] [--category <key>]` | List the agent library, find templates by words, or show one: its agents, how they work together and what to say to it. |
 | `adk-studio schedule list\|add\|pause\|resume\|remove\|run` | Have a project's agent work on its own: `schedule add --cron "0 9 * * 1-5" --timezone Africa/Nairobi --message "Write today's brief"`. Schedules run while a Studio server runs over the workspace. |
 | `adk-studio add <template> [--project <project>]` | Add a library template's agents to a project, beside what is there, with an entrypoint and tests of their own. |
@@ -274,6 +301,7 @@ beyond the provider's. In the file it is a built-in toolset,
 `{"kind": "builtin", "config": {"adapter": "adk_web_search"}}`. Each search shows as a step in the
 conversation ("Searching the web for ..." then "Found 5 pages", with the titles and links).
 `agent.web_search_provider_unsupported` reports an agent whose provider has no built-in search.
+Through `OPENAI_BASE_URL` or `ANTHROPIC_BASE_URL`, search works only if that endpoint offers it.
 
 ### Forms and cards
 
@@ -368,7 +396,8 @@ Register Studio as an MCP server and your agent can design alongside you:
 Tools: `studio_workspace`, `studio_read_project`, `studio_describe_project`, `studio_check`,
 `studio_run_tests`, `studio_talk`, `studio_replay`, `studio_compare`, `studio_test_tool_server`,
 `studio_library`, `studio_create_project`, `studio_add_template`, `studio_schedules`,
-`studio_edit_project`, `studio_write_project`. `studio_library` finds ready-made templates and
+`studio_models`, `studio_edit_project`, `studio_write_project`. `studio_models` lists the exact
+model ids a provider offers at its endpoint. `studio_library` finds ready-made templates and
 returns one with its full instructions, so an agent can start from tested agents instead of writing
 them from nothing; `studio_schedules` has a project's agent run on its own at set times. `studio_run_tests` replays the project's tests for
 free, and `studio_talk` sends a message to the running agent and returns its reply and tool calls,
@@ -459,6 +488,7 @@ cargo test -p adk-studio --test protocol -- --ignored               # generated 
 | Variable | Purpose |
 | --- | --- |
 | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` / `GOOGLE_API_KEY`, `OPENAI_API_KEY` | Provider keys for runs and for the builder. |
+| `OPENAI_BASE_URL`, `ANTHROPIC_BASE_URL` | An endpoint of your own for that provider (see [Your own endpoint](#your-own-endpoint)). Default: the provider's own. |
 | `ADK_STUDIO_DIR`, `ADK_STUDIO_PORT`, `ADK_STUDIO_HOST` | Defaults for `--dir`, `--port`, `--host`. |
 | `ADK_STUDIO_ALLOWED_HOSTS` | Extra host names the server answers to (comma separated). It answers only to loopback names by default, and takes changes only from its own pages and from tools (the editor extension, the CLI, coding agents), never from another website open in the same browser. |
 | `ADK_STUDIO_BUILDER_PROVIDER`, `ADK_STUDIO_BUILDER_MODEL` | Which model the builder uses. Default: the first provider with a key, Anthropic first. |

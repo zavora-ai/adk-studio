@@ -61,6 +61,10 @@ schemars = "1"
 futures = { workspace = true }
 hex = "0.4"
 libc = "0.2"
+# Asks a model endpoint which models it offers (endpoints.rs). The same
+# version and TLS stack adk-model already builds.
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "query"] }
+url = "2"
 
 [[bin]]
 name = "adk-studio"

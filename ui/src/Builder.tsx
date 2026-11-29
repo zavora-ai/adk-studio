@@ -84,6 +84,7 @@ export function Builder({ projectId, onWorking, kickoff = null }: Props) {
                 It edits the same project file the canvas does, shows its work as it goes, and stops
                 inside a budget of {formatUsage(0, availability.token_budget).replace('0 of ', '')}.
                 You keep or revert what it did.
+                {availability.endpoint && <> It runs on {availability.model} at {availability.endpoint}.</>}
               </p>
               <div className="builder-suggestions">
                 {SUGGESTIONS.map((suggestion) => (

@@ -624,9 +624,16 @@ impl ModelResolver for BoundModelResolver {
                     .api_key
                     .clone()
                     .ok_or_else(|| failure("OpenAI credential missing".into()))?;
-                adk_model::OpenAIClient::new(adk_model::OpenAIConfig::new(key, &self.model))
-                    .map(|model| Arc::new(model) as Arc<dyn adk_core::Llm>)
-                    .map_err(|error| failure(error.to_string()))
+                // The person's own OpenAI-compatible endpoint, when set.
+                match crate::endpoints::base_url("openai").map_err(failure)? {
+                    Some(url) => adk_model::OpenAIClient::compatible(key, url, &self.model),
+                    None => adk_model::OpenAIClient::new(adk_model::OpenAIConfig::new(
+                        key,
+                        &self.model,
+                    )),
+                }
+                .map(|model| Arc::new(model) as Arc<dyn adk_core::Llm>)
+                .map_err(|error| failure(error.to_string()))
             }
             Provider::Gemini => {
                 let key = self
@@ -642,10 +649,11 @@ impl ModelResolver for BoundModelResolver {
                     .api_key
                     .clone()
                     .ok_or_else(|| failure("Anthropic credential missing".into()))?;
-                adk_model::AnthropicClient::new(adk_model::anthropic::AnthropicConfig::new(
-                    key,
-                    &self.model,
-                ))
+                let mut config = adk_model::anthropic::AnthropicConfig::new(key, &self.model);
+                if let Some(url) = crate::endpoints::base_url("anthropic").map_err(failure)? {
+                    config = config.with_base_url(url);
+                }
+                adk_model::AnthropicClient::new(config)
                 .map(|model| Arc::new(model) as Arc<dyn adk_core::Llm>)
                 .map_err(|error| failure(error.to_string()))
             }

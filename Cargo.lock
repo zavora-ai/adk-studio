@@ -279,6 +279,7 @@ dependencies = [
  "libc",
  "mime_guess",
  "pretty_assertions",
+ "reqwest 0.13.5",
  "rust-embed",
  "schemars",
  "semver",
@@ -292,6 +293,7 @@ dependencies = [
  "tokio-stream",
  "tower",
  "tower-http",
+ "url",
  "uuid",
 ]
 

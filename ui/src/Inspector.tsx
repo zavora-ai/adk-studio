@@ -4,16 +4,51 @@
  *  and nowhere in the schema, which is the drift the old arrangement invited.
  */
 
+import { useEffect, useState } from 'react';
 import { COMMON_FIELDS, actionType, visibleFields, type Field } from './actions';
+import { canonicalApi, type ModelList } from './api';
 import { ROUTER_ACTION } from './canonicalView';
 import type { AuthoringFanIn } from './generated/AuthoringFanIn';
 import type { AuthoringTeamMode } from './generated/AuthoringTeamMode';
 import type { AuthoringWorkflowRouter } from './generated/AuthoringWorkflowRouter';
+import { modelHint, modelsFor } from './modelsModel';
 import { stepKey } from './mutate';
 import { ToolServers } from './ToolServers';
 import type { AgentKind, Finding, NodeSchema, Project, Reach, TeamSchema, WorkflowSchema } from './types';
 
 type Config = Record<string, string>;
+
+/** The model an agent runs on: free text, with the models the provider offers
+ *  at its endpoint (its own, or one set with OPENAI_BASE_URL or
+ *  ANTHROPIC_BASE_URL) as suggestions, and a word when the one typed is not
+ *  among them. Without the list it is the plain field it always was. */
+function ModelField({ provider, value, onChange }: { provider: string; value: string; onChange: (model: string) => void }) {
+  const [list, setList] = useState<ModelList | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    setList(null);
+    setProblem(null);
+    modelsFor(provider, (asked) => canonicalApi.models(asked))
+      .then((answer) => { if (current) setList(answer); })
+      .catch((err: unknown) => { if (current) setProblem(err instanceof Error ? err.message : String(err)); });
+    return () => { current = false; };
+  }, [provider]);
+  const hint = modelHint(provider, value, list, problem);
+  return (
+    <div className="field">
+      <label htmlFor="agent-model">Model</label>
+      <input id="agent-model" value={value} list="agent-model-options" autoComplete="off" spellCheck={false}
+        onChange={(e) => onChange(e.target.value)} />
+      <datalist id="agent-model-options">
+        {(list?.models ?? []).map((model) => (
+          <option key={model.id} value={model.id}>{model.name && model.name !== model.id ? model.name : undefined}</option>
+        ))}
+      </datalist>
+      {hint && <p className={`hint${hint.tone === 'warn' ? ' warn' : ''}`}>{hint.text}</p>}
+    </div>
+  );
+}
 
 function FieldInput({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {
   const id = `f-${field.key}`;
@@ -162,11 +197,8 @@ export function Inspector({ project, workflow, nodeId, memberId, findings, onCha
 
           {isModelAgent(node.agentKind ?? 'llm') && (
             <>
-              <div className="field">
-                <label htmlFor="agent-model">Model</label>
-                <input id="agent-model" value={node.model}
-                  onChange={(e) => update({ model: e.target.value } as Partial<NodeSchema>)} />
-              </div>
+              <ModelField provider={project.provider} value={node.model}
+                onChange={(model) => update({ model } as Partial<NodeSchema>)} />
               <div className="field">
                 <label htmlFor="agent-instr">Instruction</label>
                 <textarea id="agent-instr" value={node.instruction}

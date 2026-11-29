@@ -15,6 +15,8 @@ export interface BuilderAvailability {
   /** What to do when it is not available. */
   reason: string | null;
   token_budget: number;
+  /** The provider's endpoint, when it is one the person set (OPENAI_BASE_URL, ANTHROPIC_BASE_URL). */
+  endpoint?: string;
 }
 
 export type BuilderState = 'running' | 'idle' | 'stopped' | 'failed' | 'budget_spent';

@@ -2021,13 +2021,21 @@ fn build_model(provider: &str, model: &str, scripted_reply: &str, scripted: bool
                 .unwrap_or(0),
         }));
     }
+    // An endpoint of the person's own (a local server, a gateway), set with
+    // the variable the provider's SDKs read. Studio checked it before launch.
+    let base_url = |variable: &str| std::env::var(variable).ok().filter(|value| !value.trim().is_empty());
     match provider {
         "openai" => {
             let api_key = std::env::var("OPENAI_API_KEY")
                 .map_err(|_| anyhow::anyhow!("OPENAI_API_KEY binding is required"))?;
-            Ok(Arc::new(adk_model::OpenAIClient::new(
-                adk_model::OpenAIConfig::new(api_key, model),
-            )?))
+            match base_url("OPENAI_BASE_URL") {
+                // Chat Completions only: the endpoint speaks OpenAI's API,
+                // which is not to say it has OpenAI's Responses API too.
+                Some(url) => Ok(Arc::new(adk_model::OpenAIClient::compatible(api_key, url, model)?)),
+                None => Ok(Arc::new(adk_model::OpenAIClient::new(
+                    adk_model::OpenAIConfig::new(api_key, model),
+                )?)),
+            }
         }
         "gemini" => {
             let api_key = std::env::var("GEMINI_API_KEY")
@@ -2038,9 +2046,11 @@ fn build_model(provider: &str, model: &str, scripted_reply: &str, scripted: bool
         "anthropic" => {
             let api_key = std::env::var("ANTHROPIC_API_KEY")
                 .map_err(|_| anyhow::anyhow!("ANTHROPIC_API_KEY binding is required"))?;
-            Ok(Arc::new(adk_model::AnthropicClient::new(
-                adk_model::anthropic::AnthropicConfig::new(api_key, model),
-            )?))
+            let mut config = adk_model::anthropic::AnthropicConfig::new(api_key, model);
+            if let Some(url) = base_url("ANTHROPIC_BASE_URL") {
+                config = config.with_base_url(url);
+            }
+            Ok(Arc::new(adk_model::AnthropicClient::new(config)?))
         }
         other => anyhow::bail!("model_provider_unsupported: `{other}` is not available in the native target"),
     }

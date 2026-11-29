@@ -1074,6 +1074,71 @@ fn tool_words(tools: &std::collections::BTreeSet<crate::library::Tool>) -> Strin
 }
 
 /// List the agent library, find templates by words, or show one template.
+/// `adk-studio models`: the models each provider offers at its endpoint.
+pub async fn models(provider: Option<&str>, json: bool) -> anyhow::Result<ExitCode> {
+    let asked: Vec<&str> = match provider {
+        Some(provider) => vec![provider],
+        None => crate::endpoints::PROVIDERS
+            .iter()
+            .copied()
+            .filter(|provider| crate::endpoints::key(provider).is_some())
+            .collect(),
+    };
+    if asked.is_empty() {
+        anyhow::bail!(
+            "no provider key is set: set ANTHROPIC_API_KEY, GEMINI_API_KEY or OPENAI_API_KEY"
+        );
+    }
+    let mut results = Vec::new();
+    for provider in asked {
+        results.push((provider, crate::endpoints::list_models(provider, true).await));
+    }
+    let failed = results.iter().any(|(_, result)| result.is_err());
+    if json {
+        let answer: Vec<serde_json::Value> = results
+            .iter()
+            .map(|(provider, result)| match result {
+                Ok(list) => serde_json::to_value(list).expect("a model list serializes"),
+                Err(error) => serde_json::json!({
+                    "provider": provider,
+                    "endpoint": crate::endpoints::endpoint(provider).ok(),
+                    "error": error.to_string(),
+                }),
+            })
+            .collect();
+        println!("{}", serde_json::to_string_pretty(&answer)?);
+    } else {
+        for (index, (provider, result)) in results.iter().enumerate() {
+            if index > 0 {
+                println!();
+            }
+            match result {
+                Ok(list) => {
+                    let through = match &list.endpoint.variable {
+                        Some(variable) => format!(" (from {variable})"),
+                        None => String::new(),
+                    };
+                    println!("{provider} at {}{through}: {} models", list.endpoint.url, list.models.len());
+                    for model in &list.models {
+                        match &model.name {
+                            Some(name) if name != &model.id => println!("  {}  {name}", model.id),
+                            _ => println!("  {}", model.id),
+                        }
+                    }
+                    if list.hidden > 0 {
+                        println!(
+                            "  ({} more that cannot hold a conversation: embeddings, speech, images)",
+                            list.hidden
+                        );
+                    }
+                }
+                Err(error) => println!("{provider}: {error}"),
+            }
+        }
+    }
+    Ok(if failed { ExitCode::FAILURE } else { ExitCode::SUCCESS })
+}
+
 pub fn templates(query: Option<&str>, category: Option<&str>, json: bool) -> anyhow::Result<ExitCode> {
     use crate::library::{CATEGORIES, FlowKind};
     let library = crate::library::templates()?;

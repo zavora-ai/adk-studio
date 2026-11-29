@@ -650,6 +650,9 @@ impl LocalRuntimeBindings {
                 }
             }
         }
+        environment.extend(endpoint_environment(&manifest.bindings, |variable| {
+            std::env::var(variable).ok()
+        })?);
         Self::from_host(workspace, manifest, descriptors, environment)
     }
 
@@ -968,6 +971,31 @@ fn validate_source_text(key: &str, value: &str) -> Result<(), LocalRunError> {
     Ok(())
 }
 
+/// The endpoint variables an entrypoint's models need: for each provider a model
+/// uses, its base URL when the person set one (`OPENAI_BASE_URL`,
+/// `ANTHROPIC_BASE_URL`), read with `read`. The target reads the same variable
+/// the provider's SDKs do. An address is not a secret; it is checked here so a
+/// mistyped one fails before a build, in words.
+fn endpoint_environment(
+    bindings: &[adk_studio_core::ResolvedBindingRequirement],
+    read: impl Fn(&str) -> Option<String>,
+) -> Result<BTreeMap<String, String>, LocalRunError> {
+    let mut environment = BTreeMap::new();
+    for binding in bindings {
+        if binding.kind != BindingKind::Model {
+            continue;
+        }
+        let provider = binding.requirement["provider"].as_str().unwrap_or_default();
+        if let Some(variable) = crate::endpoints::base_url_variable(provider)
+            && let Some(url) = crate::endpoints::base_url_from(provider, &read)
+                .map_err(LocalRunError::InvalidEndpoint)?
+        {
+            environment.insert(variable.to_string(), url);
+        }
+    }
+    Ok(environment)
+}
+
 fn validate_injected_environment(
     binding_set: &RuntimeBindingSet,
     environment: &BTreeMap<String, String>,
@@ -983,6 +1011,22 @@ fn validate_injected_environment(
         })
         .collect::<std::collections::BTreeSet<_>>();
     for (name, value) in environment {
+        // A provider's endpoint is an address, not a credential: it needs no
+        // binding of its own, only a model binding for that provider.
+        if crate::endpoints::BASE_URL_VARIABLES.contains(&name.as_str()) {
+            let serves_a_model = binding_set.bindings.iter().any(|binding| {
+                binding.kind == BindingKind::Model
+                    && binding.key.split(':').next().and_then(crate::endpoints::base_url_variable)
+                        == Some(name.as_str())
+            });
+            if !serves_a_model {
+                return Err(LocalRunError::UnexpectedEnvironmentVariable(name.clone()));
+            }
+            if value.trim().is_empty() {
+                return Err(LocalRunError::InvalidEnvironmentVariable(name.clone()));
+            }
+            continue;
+        }
         if !allowed.contains(name.as_str()) && !name.starts_with("STUDIO_SCRIPTED_") {
             return Err(LocalRunError::UnexpectedEnvironmentVariable(name.clone()));
         }
@@ -1033,6 +1077,9 @@ pub enum LocalRunError {
     UnexpectedEnvironmentVariable(String),
     #[error("run_binding_environment_invalid: process variable `{0}` is missing or empty")]
     InvalidEnvironmentVariable(String),
+    /// A provider's base-URL variable is set to something no client can use.
+    #[error("run_endpoint_invalid: {0}")]
+    InvalidEndpoint(String),
     #[error("run_not_found")]
     NotFound,
     #[error("run_workspace_mismatch")]
@@ -3615,6 +3662,64 @@ mod held_tool_call_tests {
         };
         assert_eq!(denied.status, TargetToolApprovalStatus::Denied);
         assert_eq!(denied.reason.as_deref(), Some("[redacted]"));
+    }
+}
+
+#[cfg(test)]
+mod endpoint_tests {
+    use super::*;
+    use adk_studio_core::ResolvedBindingRequirement;
+
+    fn model(provider: &str, model: &str) -> ResolvedBindingRequirement {
+        ResolvedBindingRequirement {
+            kind: BindingKind::Model,
+            key: format!("{provider}:{model}"),
+            requirement: serde_json::json!({ "provider": provider, "model": model }),
+            consumers: Default::default(),
+        }
+    }
+
+    fn read(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
+        move |variable| {
+            pairs
+                .iter()
+                .find(|(name, _)| *name == variable)
+                .map(|(_, value)| value.to_string())
+        }
+    }
+
+    #[test]
+    fn a_models_endpoint_goes_to_the_target() {
+        let bindings = [model("openai", "qwen3-32b"), model("gemini", "gemini-3.8-flash")];
+        let environment = endpoint_environment(
+            &bindings,
+            read(&[
+                ("OPENAI_BASE_URL", "http://10.0.0.5:8000/v1/"),
+                ("ANTHROPIC_BASE_URL", "https://gateway.example.com"),
+            ]),
+        )
+        .unwrap();
+        // Only the provider a model uses, tidied; Anthropic's is not needed.
+        assert_eq!(
+            environment.into_iter().collect::<Vec<_>>(),
+            vec![("OPENAI_BASE_URL".to_string(), "http://10.0.0.5:8000/v1".to_string())]
+        );
+    }
+
+    #[test]
+    fn no_endpoint_set_adds_nothing() {
+        let bindings = [model("anthropic", "claude-opus-5-5")];
+        assert!(endpoint_environment(&bindings, read(&[("ANTHROPIC_BASE_URL", "  ")])).unwrap().is_empty());
+        assert!(endpoint_environment(&bindings, read(&[])).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_mistyped_endpoint_stops_the_run_in_words() {
+        let bindings = [model("anthropic", "claude-opus-5-5")];
+        let error = endpoint_environment(&bindings, read(&[("ANTHROPIC_BASE_URL", "http://gateway.internal")]))
+            .unwrap_err();
+        let text = error.to_string();
+        assert!(text.starts_with("run_endpoint_invalid: ANTHROPIC_BASE_URL"), "{text}");
     }
 }
 
