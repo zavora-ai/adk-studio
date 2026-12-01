@@ -39,11 +39,13 @@ export async function buildAndStart(
     mode?: 'live' | 'deterministic';
     entrypointId?: string | null;
     onBuild?: (build: PipelineBuildRecord) => void;
+    /** The snapshot exists and the build is asked for. */
+    onRequested?: () => void;
     /** The build is done and the run is being started. */
     onStarting?: (build: PipelineBuildRecord) => void;
   } = {},
 ): Promise<LocalRunRecord> {
-  const result = await canonicalApi.buildProject(projectId);
+  const result = await canonicalApi.buildProject(projectId, options.onRequested);
   const chosen = result.builds.find((build) => build.entrypoint_id === options.entrypointId) ?? result.builds[0];
   if (!chosen) throw new Error('Build did not produce an entrypoint target.');
   options.onBuild?.(chosen);

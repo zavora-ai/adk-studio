@@ -638,7 +638,12 @@ export const canonicalApi = {
       method: 'PUT',
       body: JSON.stringify({ expected_revision: expectedRevision, strategy }),
     }),
-  buildProject: async (id: string): Promise<CanonicalBuildResult> => {
+  /** Snapshot the project and build each entrypoint. `onRequested` is called
+   *  once the snapshot exists and the builds are asked for: a local build
+   *  answers only when it has compiled and checked the target, so from then
+   *  until it answers, compiling is what is happening. An unchanged snapshot
+   *  answers at once with the build the server already verified. */
+  buildProject: async (id: string, onRequested?: () => void): Promise<CanonicalBuildResult> => {
     let loaded = canonicalSessions.get(id);
     if (!loaded) {
       loaded = await canonicalReq<LoadedAuthoringProject>(`/projects/${id}/authoring`);
@@ -659,6 +664,7 @@ export const canonicalApi = {
         expires_at: null,
       }),
     });
+    onRequested?.();
     const builds: PipelineBuildRecord[] = [];
     for (const entrypointId of entrypointIds) {
       builds.push(await canonicalReq<PipelineBuildRecord>(`/snapshots/${snapshot.id}/builds`, {

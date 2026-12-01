@@ -6,10 +6,15 @@
  *  discarded between polls.
  */
 
+import { useEffect, useState } from 'react';
 import type { ExternalVerification, PipelineBuildRecord } from './api';
 
 interface Props {
   build: PipelineBuildRecord | null;
+  /** The snapshot exists and the build is asked for. A local build answers
+   *  only once it has compiled and checked the target, so until it answers,
+   *  that is the step in progress. */
+  requested?: boolean;
   /** Set once the build is done and the run itself is starting. */
   starting: boolean;
   /** The reason it stopped, if it did. */
@@ -40,9 +45,20 @@ const WHERE: Record<string, string> = {
 const STEPS: { status: string | null; label: string }[] = [
   { status: null, label: 'Snapshotting the project' },
   { status: 'queued', label: 'Queued' },
-  { status: 'building', label: 'Compiling' },
+  { status: 'building', label: 'Compiling and checking' },
   { status: 'succeeded', label: 'Verified' },
+  { status: 'starting', label: 'Starting the agents' },
 ];
+
+/** Which step is under way: the build's own status once there is a record,
+ *  the compile while a local build is asked for and has not answered, and
+ *  the start once the build is done. */
+export function currentStep(status: string | null, requested: boolean, starting: boolean): number {
+  // A verified build is followed at once by starting the run.
+  if (starting || status === 'succeeded') return STEPS.findIndex((step) => step.status === 'starting');
+  if (status === null) return requested ? STEPS.findIndex((step) => step.status === 'building') : 0;
+  return STEPS.findIndex((step) => step.status === status);
+}
 
 /** External CI signs with a key it chose itself, so the most its evidence can
  *  be is self-attested. Say so plainly rather than let it read as verified. */
@@ -52,12 +68,19 @@ function externalEvidence(verification: ExternalVerification): string {
     : `The evidence from your own CI failed these checks: ${verification.reasons.join(', ')}.`;
 }
 
-export function BuildProgress({ build, starting, error, startedAt, onClose }: Props) {
+export function BuildProgress({ build, requested = false, starting, error, startedAt, onClose }: Props) {
   const status: string | null = build?.status ?? null;
   const failed = status === 'failed' || status === 'unverified' || !!error;
   // A cached build arrives already succeeded, so every earlier step is done.
-  const reached = STEPS.findIndex((s) => s.status === status);
-  const elapsed = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+  const reached = currentStep(status, requested, starting);
+  // The clock moves on its own: the build may say nothing for a while.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (failed) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [failed]);
+  const elapsed = Math.max(0, Math.round((now - startedAt) / 1000));
   const where = build ? WHERE[build.effective_pipeline?.build_executor] ?? 'the builder' : null;
 
   return (
@@ -76,7 +99,11 @@ export function BuildProgress({ build, starting, error, startedAt, onClose }: Pr
         <div className="modal-body">
 
         {!build && !failed && (
-          <p className="hint">Locking the project revision and requesting a build.</p>
+          <p className="hint">
+            {requested
+              ? 'Compiling the agents, then checking that they start, answer and stop cleanly.'
+              : 'Locking the project revision and requesting a build.'}
+          </p>
         )}
         {where && (
           <p className="hint">
@@ -91,11 +118,12 @@ export function BuildProgress({ build, starting, error, startedAt, onClose }: Pr
 
         <ol className="bsteps">
           {STEPS.map((step, i) => {
-            const done = reached > i || status === 'succeeded';
-            const now = reached === i && !failed;
+            const done = reached > i;
+            const current = reached === i && !failed;
             return (
-              <li key={step.status} className={done ? 'done' : now ? 'now' : ''}>
-                <span className="dot">{done ? '✓' : now ? '•' : ''}</span>
+              <li key={step.status ?? 'snapshot'} className={done ? 'done' : current ? 'now' : ''}
+                aria-current={current ? 'step' : undefined}>
+                <span className="dot">{done ? '✓' : current ? '•' : ''}</span>
                 {step.label}
               </li>
             );
