@@ -88,8 +88,14 @@ pub async fn prepare_native_target(
     }
     let shared_target = cache_root.join(SHARED_TARGET_DIR);
     let mut command = Command::new("cargo");
+    command.arg("build");
+    // An adk-rust checkout replaces crates the seed lock takes from
+    // crates.io, so Cargo resolves those again; otherwise the lock holds.
+    if adk_rust_checkout().is_none() {
+        command.arg("--locked");
+    }
     command
-        .args(["build", "--locked", "--message-format", "short"])
+        .args(["--message-format", "short"])
         .current_dir(&root);
     // Cargo runs the dependencies' build scripts, which is code the tenant
     // chose: it gets the toolchain and the caches, not the host's secrets.
@@ -141,35 +147,47 @@ pub async fn prepare_native_target(
     })
 }
 
-/// Environment variable naming an adk-rust checkout to build generated
-/// targets against.
-///
-/// ADK-Rust 3.0 is not on crates.io yet, so a generated project cannot resolve
-/// `=3.0.0` from the registry. When this is set, the build directory gets a
-/// Cargo `[patch.crates-io]` table pointing every `adk-*` crate at the
-/// checkout. It is never part of the emitted source bundle: exported code
-/// stays registry-only and builds as soon as 3.0.0 is published.
 /// Cargo target directory shared by every generated build, so dependencies
 /// compile once. Renamed when the build flags change.
 pub const SHARED_TARGET_DIR: &str = "cargo-target-native-adk3-v4";
 
+/// Environment variable naming an adk-rust checkout to build generated
+/// targets against instead of the published crates, to try Studio on an
+/// unreleased ADK-Rust.
+///
+/// When it is set, the build directory gets a Cargo `[patch.crates-io]` table
+/// pointing every `adk-*` crate at the checkout. It is never part of the
+/// emitted source bundle: exported code pins `=3.0.0` from crates.io.
 pub const ADK_SOURCE_ENV: &str = "ADK_STUDIO_ADK_SOURCE";
 
-/// The Cargo config that patches `adk-*` crates to the checkout named by
-/// [`ADK_SOURCE_ENV`], or `None` when the variable is unset or unusable.
-pub fn adk_source_patch() -> Option<String> {
-    // The variable wins; a binary built from a checkout that set it remembers
-    // where that was, so `adk-studio serve` works without any setup.
-    let checkout = std::env::var_os(ADK_SOURCE_ENV)
-        .map(PathBuf::from)
-        .or_else(|| option_env!("ADK_STUDIO_ADK_SOURCE").map(PathBuf::from))?;
-    adk_source_patch_for(&checkout)
+fn adk_rust_checkout() -> Option<PathBuf> {
+    std::env::var_os(ADK_SOURCE_ENV).map(PathBuf::from)
 }
 
-fn adk_source_patch_for(checkout: &std::path::Path) -> Option<String> {
-    let checkout = checkout.canonicalize().ok()?;
-    let mut crates: Vec<String> = std::fs::read_dir(&checkout)
-        .ok()?
+/// The Cargo config that patches every `adk-*` crate to the checkout named by
+/// [`ADK_SOURCE_ENV`], or `None` when everything comes from crates.io.
+pub fn adk_source_patch() -> Option<String> {
+    let patches = adk_rust_patches(&adk_rust_checkout()?);
+    if patches.is_empty() {
+        return None;
+    }
+    let mut config = String::from("[patch.crates-io]\n");
+    for (name, path) in patches {
+        // A TOML literal string, so a Windows path needs no escaping.
+        config.push_str(&format!("{name} = {{ path = '{}' }}\n", path.display()));
+    }
+    Some(config)
+}
+
+/// Every `adk-*` crate in an adk-rust checkout, sorted by name.
+fn adk_rust_patches(checkout: &std::path::Path) -> Vec<(String, PathBuf)> {
+    let Ok(checkout) = checkout.canonicalize() else {
+        return Vec::new();
+    };
+    let Ok(entries) = std::fs::read_dir(&checkout) else {
+        return Vec::new();
+    };
+    let mut crates: Vec<(String, PathBuf)> = entries
         .filter_map(Result::ok)
         .filter_map(|entry| {
             let name = entry.file_name().into_string().ok()?;
@@ -179,36 +197,12 @@ fn adk_source_patch_for(checkout: &std::path::Path) -> Option<String> {
             let manifest = std::fs::read_to_string(entry.path().join("Cargo.toml")).ok()?;
             manifest
                 .contains(&format!("name = \"{name}\""))
-                .then_some(name)
+                .then(|| (name, entry.path()))
         })
         .collect();
-    if crates.is_empty() {
-        return None;
-    }
     crates.sort();
-    let mut config = String::from("[patch.crates-io]\n");
-    for name in crates {
-        // A TOML literal string, so a Windows path needs no escaping.
-        config.push_str(&format!(
-            "{name} = {{ path = '{}' }}\n",
-            checkout.join(&name).display()
-        ));
-    }
-    // adk-ui (charts and metrics) is not on crates.io either; its checkout
-    // is named the same way.
-    if let Some(ui) = std::env::var_os(ADK_UI_SOURCE_ENV)
-        .map(PathBuf::from)
-        .or_else(|| option_env!("ADK_STUDIO_ADK_UI_SOURCE").map(PathBuf::from))
-        .and_then(|path| path.canonicalize().ok())
-        .filter(|path| path.join("Cargo.toml").is_file())
-    {
-        config.push_str(&format!("adk-ui = {{ path = '{}' }}\n", ui.display()));
-    }
-    Some(config)
+    crates
 }
-
-/// Where an adk-ui checkout is, until adk-ui 3.0 is on crates.io.
-pub const ADK_UI_SOURCE_ENV: &str = "ADK_STUDIO_ADK_UI_SOURCE";
 
 /// Remove one package's linked outputs from a Cargo `debug` directory, keeping
 /// every dependency artifact.
@@ -240,7 +234,63 @@ fn native_build_cache_key(
     snapshot_checksum: &adk_studio_core::Sha256Digest,
     manifest_checksum: &adk_studio_core::Sha256Digest,
 ) -> String {
-    format!("{snapshot_id}-{snapshot_checksum}-{manifest_checksum}")
+    format!(
+        "{}-{snapshot_id}-{snapshot_checksum}-{manifest_checksum}",
+        dependency_fingerprint()
+    )
+}
+
+/// What a generated target is compiled against beside its own source: the
+/// seed locks, and the revision of an adk-rust checkout that replaces the
+/// published crates (with any edits not committed there). A cached build made
+/// against other ones is not this build, so a new lock or checkout builds
+/// again instead of running the old program.
+fn dependency_fingerprint() -> &'static str {
+    static FINGERPRINT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    FINGERPRINT.get_or_init(|| {
+        let revisions = [adk_rust_checkout()
+            .as_deref()
+            .map(checkout_revision)
+            .unwrap_or_default()];
+        fingerprint_of(&[SEED_LOCKFILE, SEED_LOCKFILE_GENUI], &revisions)
+    })
+}
+
+/// A checkout's commit and its uncommitted changes to tracked files, or its
+/// path when it is not a git checkout.
+fn checkout_revision(checkout: &std::path::Path) -> String {
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(checkout)
+            .args(args)
+            .output()
+            .ok()
+            .filter(|output| output.status.success())
+            .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
+    };
+    match git(&["rev-parse", "HEAD"]) {
+        Some(head) => {
+            let edits = git(&["diff", "HEAD"]).unwrap_or_default();
+            format!("{}+{}", head.trim(), digest_hex(edits.as_bytes()))
+        }
+        None => checkout.display().to_string(),
+    }
+}
+
+fn fingerprint_of(locks: &[&str], revisions: &[String]) -> String {
+    let mut material = String::new();
+    for part in locks.iter().copied().chain(revisions.iter().map(String::as_str)) {
+        material.push_str(&part.len().to_string());
+        material.push(':');
+        material.push_str(part);
+    }
+    digest_hex(material.as_bytes())[..12].to_string()
+}
+
+fn digest_hex(bytes: &[u8]) -> String {
+    use sha2::Digest as _;
+    hex::encode(sha2::Sha256::digest(bytes))
 }
 
 /// Emit the deterministic, binding-free native Rust source bundle consumed by
@@ -3234,6 +3284,29 @@ mod tests {
             native_build_cache_key(snapshot_id, &snapshot, &second)
         );
         assert!(native_build_cache_key(snapshot_id, &snapshot, &first).contains(first.as_str()));
+    }
+
+    #[test]
+    fn cache_identity_changes_with_what_the_target_is_compiled_against() {
+        let locks = ["lock one", "lock two"];
+        let at = |revision: &str| fingerprint_of(&locks, &[revision.to_string(), "ui@1".into()]);
+        assert_eq!(at("adk@1+clean"), at("adk@1+clean"));
+        // Moving the pin, or editing the checkout, is another build.
+        assert_ne!(at("adk@1+clean"), at("adk@2+clean"));
+        assert_ne!(at("adk@1+clean"), at("adk@1+edited"));
+        // So are new seed locks.
+        assert_ne!(
+            fingerprint_of(&["lock one", "lock two"], &[]),
+            fingerprint_of(&["lock one", "lock three"], &[])
+        );
+        // Parts cannot run into one another.
+        assert_ne!(fingerprint_of(&["ab", "c"], &[]), fingerprint_of(&["a", "bc"], &[]));
+        assert!(native_build_cache_key(
+            uuid::Uuid::now_v7(),
+            &adk_studio_core::Sha256Digest::new("1".repeat(64)).unwrap(),
+            &adk_studio_core::Sha256Digest::new("2".repeat(64)).unwrap(),
+        )
+        .starts_with(dependency_fingerprint()));
     }
 
     #[test]

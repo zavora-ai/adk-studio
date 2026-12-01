@@ -1,11 +1,15 @@
 [package]
 name = "adk-studio-core"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+authors.workspace = true
+homepage.workspace = true
 description = "Infrastructure-free canonical project contract for ADK Studio"
+keywords = ["ai", "agents", "studio", "adk"]
+categories = ["development-tools"]
 
 [features]
 typescript = ["dep:ts-rs"]

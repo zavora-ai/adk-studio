@@ -6,8 +6,11 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Studio: teams of workflows, verified before they run"
+homepage.workspace = true
+description = "Design, check and run ADK-Rust agents: a visual studio, command line and MCP server over plain project files"
 readme = "../../README.md"
+keywords = ["ai", "agents", "studio", "visual", "adk"]
+categories = ["development-tools", "gui", "command-line-utilities"]
 # A published crate carries the UI (ui-dist, copied by scripts/package-release.sh),
 # the agent library and the seed locks; tests and the seed crates stay in the repository.
 include = [

@@ -11,8 +11,8 @@ support-desk/
   studio.layout.json    where things sit on the canvas
 ```
 
-> **Status: 3.0 in development.** This branch builds against ADK-Rust 3.0, which is not on
-> crates.io yet. See [Building](#building). The 1.x Studio is at the `v1.0.1` tag.
+> **Status: 3.0**, on [ADK-Rust 3.0](https://crates.io/crates/adk-rust). The 1.x Studio is at the
+> `v1.0.1` tag.
 
 ## What it does
 
@@ -58,7 +58,10 @@ support-desk/
 
 ## Quick start
 
+Studio compiles the agents it runs, so it needs Rust 1.95 (`rustup toolchain install 1.95.0`).
+
 ```bash
+cargo install adk-studio
 adk-studio new "Support Desk" --template support-helpdesk-team   # creates support-desk/
 adk-studio serve --open                                          # the UI, on http://localhost:8788
 ```
@@ -441,27 +444,17 @@ view, and MCP registration for the editor's agents. See [extension/README.md](ex
 
 Requirements: Rust 1.95, Node 20 or later.
 
-ADK-Rust 3.0 and adk-ui 3.0 are unpublished, so the build patches the `adk-*` crates and `adk-ui`
-to local checkouts:
-
 ```bash
-git clone https://github.com/zavora-ai/adk-rust ../adk-rust-studio-pin
-git -C ../adk-rust-studio-pin checkout b09005b535fdc32913b2c27e0efe4a1bf02a3000
-git clone https://github.com/zavora-ai/adk-ui ../adk-ui
-cp .cargo/config.toml.example .cargo/config.toml
-
 (cd ui && npm ci && npm run build)   # the binary embeds ui/dist
 cargo build -p adk-studio
 ```
 
-Projects that Studio generates and runs resolve ADK-Rust and adk-ui from the same checkouts
-(`ADK_STUDIO_ADK_SOURCE` and `ADK_STUDIO_ADK_UI_SOURCE`, which a binary built this way
-remembers). Exported code pins
-`=3.0.0` from the registry and builds once 3.0 is published. When that happens, delete
-`.cargo/config.toml` and the patch disappears.
+ADK-Rust 3.0 and adk-ui 3.0 come from crates.io, and so do the projects Studio generates:
+exported code pins `=3.0.0`. To try Studio on an unreleased ADK-Rust, set `ADK_STUDIO_ADK_SOURCE`
+to an adk-rust checkout: generated projects then build against it instead of crates.io.
 
-A project whose agent draws forms builds from a second seed, `crates/adk-studio/builder-seed-genui/`,
-which adds `adk-surface` with `genui` (71 more crates, about 1 GB more build cache, a few minutes on
+A project whose agent draws forms or charts builds from a second seed, `crates/adk-studio/builder-seed-genui/`,
+which adds `adk-surface` with `genui` and `adk-ui` (81 more crates, about 1 GB more build cache, a few minutes on
 the first build). Both seeds' `Cargo.lock` files are regenerated with
 `scripts/regenerate-seed-locks.sh`, which keeps every version the base lock pins.
 
@@ -471,7 +464,7 @@ The binary embeds the built UI, and generated projects build from the seed locks
 cannot reach outside its folder, so `scripts/package-release.sh` builds the UI, copies it into
 `crates/adk-studio/ui-dist/` (git ignores it) and checks that the package carries the UI, both seed
 locks (`crates/adk-studio/seeds/`, kept in step by `scripts/regenerate-seed-locks.sh`) and the
-agent library. It does not publish. `adk-studio-core` goes first, once ADK-Rust 3.0 is on crates.io.
+agent library. It does not publish. `adk-studio-core` goes first, then `adk-studio`.
 
 ### Tests
 
@@ -498,8 +491,7 @@ cargo test -p adk-studio --test protocol -- --ignored               # generated 
 | `ADK_STUDIO_RUN_HISTORY` | What run history keeps in `.studio/runs/`: `full` (the default), `redacted` (every run and event, without message text, tool arguments or results) or `off`. |
 | `STUDIO_BUILD_CACHE` | Where generated targets are built and cached. Default: a folder in the system temp directory. Builds unused for a week and run files older than a day are removed when the server starts. |
 | `ADK_STUDIO_UI` | Serve the UI from a folder on disk instead of the embedded one (UI development). |
-| `ADK_STUDIO_ADK_SOURCE` | ADK-Rust checkout that generated targets build against, until 3.0 is published. |
-| `ADK_STUDIO_ADK_UI_SOURCE` | adk-ui checkout that agents drawing charts build against, until adk-ui 3.0 is published. |
+| `ADK_STUDIO_ADK_SOURCE` | An ADK-Rust checkout that generated projects build against instead of crates.io. |
 
 ## License
 

@@ -12,10 +12,9 @@ homepage = "https://www.zavora.ai"
 repository = "https://github.com/zavora-ai/adk-studio"
 
 [workspace.dependencies]
-adk-studio-core = { path = "crates/adk-studio-core" }
+adk-studio-core = { path = "crates/adk-studio-core", version = "3.0.0" }
 
-# ADK-Rust 3.0. Unpublished at the time of writing, so .cargo/config.toml
-# patches these to a pinned adk-rust checkout (see .cargo/config.toml.example).
+# ADK-Rust 3.0, from crates.io.
 adk-core = "3.0.0"
 adk-agent = "3.0.0"
 adk-runner = "3.0.0"
@@ -24,7 +23,7 @@ adk-model = { version = "3.0.0", features = ["gemini", "openai", "anthropic", "o
 adk-graph = { version = "3.0.0", features = ["action-full"] }
 adk-action = "3.0.0"
 adk-tool = { version = "3.0.0", features = ["mcp", "http-transport"] }
-adk-managed = { version = "3.0.0", features = ["sandbox", "memory"] }
+adk-managed = { version = "3.0.0", features = ["memory"] }
 adk-sandbox = { version = "3.0.0", features = ["process", "sandbox-native"] }
 
 tokio = { version = "1.40", features = ["full"] }

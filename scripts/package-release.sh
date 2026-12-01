@@ -25,4 +25,5 @@ for required in build.rs src/main.rs ui-dist/index.html seeds/base.lock seeds/ge
 done
 templates=$(grep -c '^library/.*\.json$' <<<"$list")
 echo "adk-studio would ship the UI, both seed locks and $templates library templates."
-echo "Publish adk-studio-core first, then adk-studio, once ADK-Rust 3.0 is on crates.io."
+echo "Publish adk-studio-core first, then adk-studio:"
+echo "  cargo publish -p adk-studio-core && cargo publish -p adk-studio --allow-dirty   # ui-dist is untracked"
