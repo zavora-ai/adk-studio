@@ -52,6 +52,16 @@ export function parseReadyLine(line: string): ReadyInfo | undefined {
   };
 }
 
+/**
+ * Whether a server log line comes from ADK Studio 1.x. That version ignores
+ * `serve --json` and every other argument and starts its own server on port
+ * 3000, so the extension stops it at its first words instead of waiting for a
+ * ready line that will never come.
+ */
+export function isLegacyStudioLine(line: string): boolean {
+  return /ADK Studio starting on http/i.test(line) || /Projects directory: .*adk-studio[\\/]projects/i.test(line);
+}
+
 /** Turns arbitrary stream chunks into complete lines. */
 export class LineSplitter {
   private pending = '';

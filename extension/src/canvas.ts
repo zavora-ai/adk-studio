@@ -250,6 +250,8 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
   constructor(
     private readonly host: Host,
     private readonly manager: SessionManager,
+    /** A canvas opened on a project: its agents open beside it. */
+    private readonly onOpened: () => Promise<void> = async () => undefined,
   ) {}
 
   register(): vscode.Disposable {
@@ -297,6 +299,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
       release();
     });
     frame.open();
+    void this.onOpened();
   }
 }
 

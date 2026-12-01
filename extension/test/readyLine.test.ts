@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LineSplitter, parseReadyLine, stripAnsi, versionAtLeast } from '../src/core/readyLine';
+import { isLegacyStudioLine, LineSplitter, parseReadyLine, stripAnsi, versionAtLeast } from '../src/core/readyLine';
 
 const READY =
   '{"ready":true,"url":"http://localhost:54321/","port":54321,"root":"/abs/workspace","version":"3.0.0","projects":2}';
@@ -69,5 +69,19 @@ describe('helpers', () => {
     expect(versionAtLeast('v3.1.2', 3)).toBe(true);
     expect(versionAtLeast('1.0.1', 3)).toBe(false);
     expect(versionAtLeast('', 3)).toBe(true);
+  });
+});
+
+describe('isLegacyStudioLine', () => {
+  it('knows ADK Studio 1 by its first words', () => {
+    // What adk-studio 1.0.1 prints, colour codes removed, whatever arguments it was given.
+    expect(isLegacyStudioLine('2026-11-29T07:40:17.562655Z  INFO adk_studio: 🚀 ADK Studio starting on http://127.0.0.1:3000')).toBe(true);
+    expect(isLegacyStudioLine('2026-11-29T07:40:17.562996Z  INFO adk_studio: 📁 Projects directory: /Users/me/Library/Application Support/adk-studio/projects')).toBe(true);
+  });
+
+  it('leaves ADK Studio 3 alone', () => {
+    expect(isLegacyStudioLine('{"ready":true,"url":"http://localhost:51172/","port":51172,"root":"/w","version":"3.0.0","projects":1}')).toBe(false);
+    expect(isLegacyStudioLine('Studio 3.0.0 is ready at http://localhost:51172/ with 1 project(s).')).toBe(false);
+    expect(isLegacyStudioLine('Starting Support Desk. The first run builds the project, which can take a minute.')).toBe(false);
   });
 });

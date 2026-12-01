@@ -73,7 +73,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     new StudioStatusBar(manager),
     new StudioTests(manager),
     registerParticipant(host, manager),
-    new CanvasEditorProvider(host, manager).register(),
+    new CanvasEditorProvider(host, manager, () =>
+      room.reveal(() => vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup')),
+    ).register(),
+    // The ADK Studio icon in the activity bar opens the agents beside it.
+    view.onDidChangeVisibility((event) => {
+      if (event.visible) {
+        void room.reveal(() => vscode.commands.executeCommand(`${PROJECTS_VIEW_ID}.focus`));
+      }
+    }),
     room,
     room.register(),
     new FindingQuickFixes().register(),
@@ -92,6 +100,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   }
   await setup.refresh();
   void startWhereProjectsExist();
+  // A folder with a Studio project opens with its agents beside the editor.
+  if ((await foldersWithProjects()).length > 0) {
+    void room.reveal(() =>
+      vscode.window.activeTextEditor !== undefined || vscode.window.tabGroups.activeTabGroup.activeTab !== undefined
+        ? vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup')
+        : Promise.resolve(),
+    );
+  }
 }
 
 export function deactivate(): void {

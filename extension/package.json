@@ -61,6 +61,11 @@
           "scope": "machine-overridable",
           "markdownDescription": "Absolute path to the `adk-studio` binary. When empty, the extension uses a binary bundled with the extension if there is one, then `adk-studio` on `PATH`, then `~/.cargo/bin/adk-studio`. A leading `~` and `${workspaceFolder}` are expanded."
         },
+        "adkStudio.openAgentSidebar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Open the Agents sidebar on its own: when a folder with a Studio project opens, when a canvas opens and when the ADK Studio view is shown. Turn it off to open it only yourself."
+        },
         "adkStudio.startupTimeoutSeconds": {
           "type": "number",
           "default": 30,
@@ -88,14 +93,14 @@
         {
           "id": "adkStudio",
           "title": "ADK Studio",
-          "icon": "media/studio.svg"
+          "icon": "media/crab.svg"
         }
       ],
       "secondarySidebar": [
         {
           "id": "adkStudioAgents",
           "title": "ADK Studio",
-          "icon": "media/studio.svg"
+          "icon": "media/crab.svg"
         }
       ]
     },
@@ -104,7 +109,7 @@
         {
           "id": "adkStudio.projects",
           "name": "Projects",
-          "icon": "media/studio.svg",
+          "icon": "media/crab.svg",
           "contextualTitle": "ADK Studio"
         }
       ],
@@ -113,7 +118,7 @@
           "type": "webview",
           "id": "adkStudio.room",
           "name": "Agents",
-          "icon": "media/studio.svg",
+          "icon": "media/crab.svg",
           "contextualTitle": "ADK Studio"
         }
       ]
