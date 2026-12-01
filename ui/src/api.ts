@@ -585,6 +585,10 @@ export interface StudioDeploymentRecord {
   status: 'pending' | 'activating' | 'healthy' | 'failed';
   active: boolean;
   failure: string | null;
+  /** The run that serves the deployment once its health check passed. */
+  runtime_session_id: string | null;
+  deployed_at: string;
+  binding_set?: { activations?: ActivationBinding[] };
 }
 
 export const canonicalApi = {
@@ -720,6 +724,9 @@ export const canonicalApi = {
     canonicalReq<DeploymentValidation>('/deployments/validate', {
       method: 'POST', body: JSON.stringify(request),
     }),
+  /** A project's deployments, newest revisions included. */
+  deployments: (projectId: string) =>
+    canonicalReq<StudioDeploymentRecord[]>(`/deployments?project_id=${encodeURIComponent(projectId)}`),
   deploy: (request: DeploymentRequest) =>
     canonicalReq<StudioDeploymentRecord>('/deployments', {
       method: 'POST',

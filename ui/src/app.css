@@ -529,6 +529,22 @@ button.chip { cursor: pointer; }
   padding: 11px 13px; margin-bottom: 10px; background: var(--bg-primary);
 }
 .dest.blocked { border-style: dashed; }
+.dest > .btn { margin-top: 8px; }
+.dest > label {
+  display: grid; gap: 4px; margin-top: 10px; color: var(--text-muted); font-size: 12px;
+}
+.dest > label select, .dest > label input {
+  width: 100%; padding: 6px 9px; font: inherit; font-size: 12.5px;
+  background: var(--bg-primary); color: var(--text-primary);
+  border: 1px solid var(--border-default); border-radius: 6px;
+}
+.invoke-command {
+  margin: 6px 0; padding: 8px 10px; border: 1px solid var(--border-default); border-radius: 6px;
+  background: var(--bg-secondary); font: 11px/1.55 var(--mono); color: var(--text-secondary);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.deploy-actions { display: flex; gap: 8px; margin-top: 8px; }
+.deploy-actions:empty { display: none; }
 .dest-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .dest-head b { font-size: 13px; }
 .notice-banner {

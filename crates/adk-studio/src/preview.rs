@@ -328,6 +328,11 @@ impl PreviewSessionManager {
         }
     }
 
+    /// The run manager this starts its agents in.
+    pub fn runs(&self) -> &Arc<LocalRunManager> {
+        &self.runs
+    }
+
     /// Start a short-lived session from an exact successful build.
     ///
     /// Admission is the store's `create`: the Enterprise store serialises it

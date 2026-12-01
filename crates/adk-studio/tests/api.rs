@@ -1754,6 +1754,28 @@ async fn release_is_idempotent_scoped_and_deployment_waits_for_health() {
     .await;
     assert_eq!(status, StatusCode::CREATED, "{second:#?}");
     assert_eq!(second["previous_deployment_id"], deployment["id"]);
+    // The deployment it replaced no longer keeps an agent running.
+    let run_status = |deployment: &serde_json::Value| {
+        let state = state.clone();
+        let run_id =
+            uuid::Uuid::parse_str(deployment["runtime_session_id"].as_str().unwrap()).unwrap();
+        async move {
+            state
+                .runs
+                .record(WorkspaceScope::local(), run_id)
+                .await
+                .unwrap()
+                .status
+        }
+    };
+    assert_eq!(
+        run_status(&deployment).await,
+        adk_studio::local_run::LocalRunStatus::Stopped
+    );
+    assert_ne!(
+        run_status(&second).await,
+        adk_studio::local_run::LocalRunStatus::Stopped
+    );
     let (status, rolled_back) = call_idempotent(
         app.clone(),
         "POST",
@@ -1764,6 +1786,10 @@ async fn release_is_idempotent_scoped_and_deployment_waits_for_health() {
     .await;
     assert_eq!(status, StatusCode::CREATED, "{rolled_back:#?}");
     assert_eq!(rolled_back["rollback_of_deployment_id"], second["id"]);
+    assert_eq!(
+        run_status(&second).await,
+        adk_studio::local_run::LocalRunStatus::Stopped
+    );
     assert_eq!(rolled_back["binding_set"], deployment["binding_set"]);
     assert_eq!(
         rolled_back["artifact_checksum"],

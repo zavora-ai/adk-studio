@@ -210,6 +210,13 @@ answered for anyone: the run waits, and Watch puts it among the things waiting f
 live in `.studio/schedules.json`, next to run history; one server runs them at a time, and times
 missed while no server was running are not made up for.
 
+**Deploy** keeps an agent running for other programs to call. It publishes the build Run checked as
+a versioned release, then starts it, and the agent goes live only once it starts and answers. On a
+standalone Studio it runs on this machine for as long as Studio does. The dialog opens its console
+and gives the `curl` command that sends it a message; the reply appears in that console. Deploying
+again replaces the running agent, and **Roll back** brings back the one before. Releases and
+deployments are kept in memory, so after Studio restarts, run the project once and deploy again.
+
 ## Tools for your agents
 
 An agent gets its tools from MCP tool servers. A server belongs to the project, so several agents

@@ -1259,7 +1259,7 @@ export function App() {
   /** The run the Processes list last attached the dock to. */
   const attachedRun = useRef<string | null>(null);
   /** Open a run from the Processes list: its project, then its console. */
-  const openRun = async (summary: RunSummary) => {
+  const openRun = async (summary: Pick<RunSummary, 'id' | 'project_id'>) => {
     if (busy) return;
     setError(null);
     try {
@@ -2068,7 +2068,7 @@ export function App() {
             busy={busy}
             onBusy={setBusy}
             onComplete={setNotice}
-            onError={setError}
+            onOpenRun={(runId) => void openRun({ id: runId, project_id: projectId })}
             onClose={() => setShowPublish(false)}
           />
         ) : (

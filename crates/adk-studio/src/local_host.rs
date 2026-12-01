@@ -55,13 +55,13 @@ impl LocalHost {
             &files.state_dir(),
             crate::store::WorkspaceScope::local(),
         ));
-        studio.runs = Arc::new(crate::local_run::LocalRunManager::with_adapters(
+        studio.use_runs(Arc::new(crate::local_run::LocalRunManager::with_adapters(
             Arc::new(crate::local_run::LocalEnvironmentBindingResolver),
             Arc::new(crate::run_history::WorkspaceRunHistory::new(
                 &files.state_dir(),
                 crate::run_history::Capture::from_environment(),
             )),
-        ));
+        )));
         files.watch();
         crate::housekeeping::sweep_in_background();
         // Builder conversations are kept with the workspace, like runs.
@@ -92,6 +92,7 @@ impl LocalHost {
         Router::new()
             .nest(server::MOUNT_PREFIX, compatibility)
             .nest(server::CANONICAL_MOUNT_PREFIX, canonical)
+            .route("/api/v1/environments", get(local_environments))
             .fallback(serve_ui)
             .layer(axum::middleware::from_fn(loopback_host_only))
     }
@@ -649,6 +650,27 @@ pub async fn describe_workspace(files: &FileStore) -> WorkspaceInfo {
     }
 }
 
+/// The one place a standalone Studio deploys to. The id is fixed, so a
+/// deployment names the same environment after Studio restarts.
+pub const LOCAL_ENVIRONMENT_ID: Uuid = Uuid::from_u128(1);
+
+/// `GET /api/v1/environments`, in the page shape of the platform's list: where
+/// this Studio can deploy. Standalone, that is this machine, and a deployment
+/// keeps running for as long as Studio does.
+async fn local_environments() -> Json<serde_json::Value> {
+    Json(serde_json::json!({
+        "items": [{
+            "id": LOCAL_ENVIRONMENT_ID,
+            "name": "This machine",
+            "slug": "local",
+            "status": "active",
+            "promotion_order": 0,
+        }],
+        "next_cursor": null,
+        "has_more": false,
+    }))
+}
+
 async fn workspace_info(State(host): State<LocalHost>) -> Json<WorkspaceInfo> {
     Json(describe_workspace(&host.files).await)
 }
@@ -865,6 +887,36 @@ mod tests {
         assert!(!same_site_or_tool(&Method::PUT, &with(&[("host", "localhost:8788"), ("origin", "http://localhost:5173")])));
         // Reading is CORS's business.
         assert!(same_site_or_tool(&Method::GET, &with(&[studio, ("origin", "https://evil.example")])));
+    }
+
+    #[tokio::test]
+    async fn this_machine_is_where_deployments_run_and_runs_can_reach_them() {
+        use tower::ServiceExt;
+        let dir = std::env::temp_dir().join(format!("adk-studio-host-{}", Uuid::now_v7().simple()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let host = LocalHost::open(&dir).await.unwrap();
+        // A deployment's agent starts through Preview; the console, the runs
+        // list and its invocations read runs. Both must be one manager.
+        assert!(Arc::ptr_eq(host.studio.previews.runs(), &host.studio.runs));
+
+        let response = host
+            .router()
+            .oneshot(
+                axum::http::Request::get("/api/v1/environments?limit=100")
+                    .header("host", "localhost:8788")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let page: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(page["has_more"], false);
+        assert_eq!(page["items"][0]["id"], LOCAL_ENVIRONMENT_ID.to_string());
+        assert_eq!(page["items"][0]["name"], "This machine");
+        assert_eq!(page["items"][0]["status"], "active");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
