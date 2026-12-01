@@ -211,7 +211,31 @@ impl RuntimeBindingResolver for LocalEnvironmentBindingResolver {
     ) -> Result<LocalRuntimeBindings, LocalRunError> {
         LocalRuntimeBindings::resolve_environment(workspace, manifest)
     }
+
+    /// A Preview, or the health gate of a deployment to this machine, gets
+    /// this machine's keys as handles that serve that one session, the shape
+    /// the platform's vault issues. The check that a preview uses nothing
+    /// broader then holds here as it does there.
+    async fn resolve_for_preview(
+        &self,
+        workspace: WorkspaceScope,
+        _user_id: &str,
+        manifest: &ResolvedEntrypointManifest,
+        _environment_id: Option<Uuid>,
+        required_scope: &str,
+    ) -> Result<LocalRuntimeBindings, LocalRunError> {
+        LocalRuntimeBindings::resolve_environment_for_scope(
+            workspace,
+            manifest,
+            required_scope,
+            |variable| std::env::var(variable).ok(),
+        )
+    }
 }
+
+/// How long a handle to one of this machine's keys can start the session it
+/// was issued for. It is checked when the session starts.
+const LOCAL_HANDLE_LIFETIME_MINUTES: i64 = 10;
 
 /// Lifecycle of one local generated-target process.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -589,6 +613,46 @@ impl LocalRuntimeBindings {
         workspace: WorkspaceScope,
         manifest: &ResolvedEntrypointManifest,
     ) -> Result<Self, LocalRunError> {
+        Self::resolve_environment_with(
+            workspace,
+            manifest,
+            |variable| std::env::var(variable).ok(),
+            |variable| RuntimeBindingSource::Environment {
+                variable: variable.to_string(),
+            },
+        )
+    }
+
+    /// This machine's keys for one Preview or deployment session: each is a
+    /// handle that serves only `scope` and expires shortly after it is issued.
+    pub fn resolve_environment_for_scope(
+        workspace: WorkspaceScope,
+        manifest: &ResolvedEntrypointManifest,
+        scope: &str,
+        read: impl Fn(&str) -> Option<String>,
+    ) -> Result<Self, LocalRunError> {
+        let expires_at = (chrono::Utc::now()
+            + chrono::Duration::minutes(LOCAL_HANDLE_LIFETIME_MINUTES))
+        .to_rfc3339();
+        let bindings = Self::resolve_environment_with(workspace, manifest, read, |variable| {
+            RuntimeBindingSource::ScopedHandle {
+                workspace_id: workspace.id(),
+                handle_id: format!("local-environment:{variable}"),
+                expires_at: expires_at.clone(),
+                variable: variable.to_string(),
+                scopes: std::collections::BTreeSet::from([scope.to_string()]),
+            }
+        })?;
+        bindings.validate_preview_scope(scope)?;
+        Ok(bindings)
+    }
+
+    fn resolve_environment_with(
+        workspace: WorkspaceScope,
+        manifest: &ResolvedEntrypointManifest,
+        read: impl Fn(&str) -> Option<String>,
+        credential_source: impl Fn(&str) -> RuntimeBindingSource,
+    ) -> Result<Self, LocalRunError> {
         let mut descriptors = Vec::new();
         let mut environment = BTreeMap::new();
         for binding in &manifest.bindings {
@@ -609,15 +673,14 @@ impl LocalRuntimeBindings {
                     // the environment under the name the server reads, such as
                     // `GITHUB_TOKEN` for the slot `github_token`.
                     let conventional = binding.key.to_ascii_uppercase().replace('-', "_");
-                    let value = std::env::var(&variable)
-                        .or_else(|_| std::env::var(&conventional))
-                        .or_else(|error| {
+                    let value = read(&variable)
+                        .or_else(|| read(&conventional))
+                        .or_else(|| {
                             credential_aliases(&binding.key)
                                 .iter()
-                                .find_map(|alias| std::env::var(alias).ok())
-                                .ok_or(error)
+                                .find_map(|alias| read(alias))
                         })
-                        .map_err(|_| LocalRunError::MissingBinding {
+                        .ok_or_else(|| LocalRunError::MissingBinding {
                             kind: binding.kind,
                             key: binding.key.clone(),
                             expected_source: if variable == conventional {
@@ -635,9 +698,7 @@ impl LocalRuntimeBindings {
                     }
                     descriptors.push(RuntimeBindingDescriptor::for_requirement(
                         binding,
-                        RuntimeBindingSource::Environment {
-                            variable: variable.clone(),
-                        },
+                        credential_source(&variable),
                     )?);
                     environment.insert(variable, value);
                 }
@@ -650,6 +711,7 @@ impl LocalRuntimeBindings {
                 }
             }
         }
+        environment.extend(endpoint_environment(&manifest.bindings, &read)?);
         Self::from_host(workspace, manifest, descriptors, environment)
     }
 
@@ -968,6 +1030,31 @@ fn validate_source_text(key: &str, value: &str) -> Result<(), LocalRunError> {
     Ok(())
 }
 
+/// The endpoint variables an entrypoint's models need: for each provider a model
+/// uses, its base URL when the person set one (`OPENAI_BASE_URL`,
+/// `ANTHROPIC_BASE_URL`), read with `read`. The target reads the same variable
+/// the provider's SDKs do. An address is not a secret; it is checked here so a
+/// mistyped one fails before a build, in words.
+fn endpoint_environment(
+    bindings: &[adk_studio_core::ResolvedBindingRequirement],
+    read: impl Fn(&str) -> Option<String>,
+) -> Result<BTreeMap<String, String>, LocalRunError> {
+    let mut environment = BTreeMap::new();
+    for binding in bindings {
+        if binding.kind != BindingKind::Model {
+            continue;
+        }
+        let provider = binding.requirement["provider"].as_str().unwrap_or_default();
+        if let Some(variable) = crate::endpoints::base_url_variable(provider)
+            && let Some(url) = crate::endpoints::base_url_from(provider, &read)
+                .map_err(LocalRunError::InvalidEndpoint)?
+        {
+            environment.insert(variable.to_string(), url);
+        }
+    }
+    Ok(environment)
+}
+
 fn validate_injected_environment(
     binding_set: &RuntimeBindingSet,
     environment: &BTreeMap<String, String>,
@@ -983,6 +1070,22 @@ fn validate_injected_environment(
         })
         .collect::<std::collections::BTreeSet<_>>();
     for (name, value) in environment {
+        // A provider's endpoint is an address, not a credential: it needs no
+        // binding of its own, only a model binding for that provider.
+        if crate::endpoints::BASE_URL_VARIABLES.contains(&name.as_str()) {
+            let serves_a_model = binding_set.bindings.iter().any(|binding| {
+                binding.kind == BindingKind::Model
+                    && binding.key.split(':').next().and_then(crate::endpoints::base_url_variable)
+                        == Some(name.as_str())
+            });
+            if !serves_a_model {
+                return Err(LocalRunError::UnexpectedEnvironmentVariable(name.clone()));
+            }
+            if value.trim().is_empty() {
+                return Err(LocalRunError::InvalidEnvironmentVariable(name.clone()));
+            }
+            continue;
+        }
         if !allowed.contains(name.as_str()) && !name.starts_with("STUDIO_SCRIPTED_") {
             return Err(LocalRunError::UnexpectedEnvironmentVariable(name.clone()));
         }
@@ -1033,6 +1136,9 @@ pub enum LocalRunError {
     UnexpectedEnvironmentVariable(String),
     #[error("run_binding_environment_invalid: process variable `{0}` is missing or empty")]
     InvalidEnvironmentVariable(String),
+    /// A provider's base-URL variable is set to something no client can use.
+    #[error("run_endpoint_invalid: {0}")]
+    InvalidEndpoint(String),
     #[error("run_not_found")]
     NotFound,
     #[error("run_workspace_mismatch")]
@@ -3615,6 +3721,148 @@ mod held_tool_call_tests {
         };
         assert_eq!(denied.status, TargetToolApprovalStatus::Denied);
         assert_eq!(denied.reason.as_deref(), Some("[redacted]"));
+    }
+}
+
+#[cfg(test)]
+mod endpoint_tests {
+    use super::*;
+    use adk_studio_core::ResolvedBindingRequirement;
+
+    fn model(provider: &str, model: &str) -> ResolvedBindingRequirement {
+        ResolvedBindingRequirement {
+            kind: BindingKind::Model,
+            key: format!("{provider}:{model}"),
+            requirement: serde_json::json!({ "provider": provider, "model": model }),
+            consumers: Default::default(),
+        }
+    }
+
+    fn read(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
+        move |variable| {
+            pairs
+                .iter()
+                .find(|(name, _)| *name == variable)
+                .map(|(_, value)| value.to_string())
+        }
+    }
+
+    #[test]
+    fn a_models_endpoint_goes_to_the_target() {
+        let bindings = [model("openai", "qwen3-32b"), model("gemini", "gemini-3.8-flash")];
+        let environment = endpoint_environment(
+            &bindings,
+            read(&[
+                ("OPENAI_BASE_URL", "http://10.0.0.5:8000/v1/"),
+                ("ANTHROPIC_BASE_URL", "https://gateway.example.com"),
+            ]),
+        )
+        .unwrap();
+        // Only the provider a model uses, tidied; Anthropic's is not needed.
+        assert_eq!(
+            environment.into_iter().collect::<Vec<_>>(),
+            vec![("OPENAI_BASE_URL".to_string(), "http://10.0.0.5:8000/v1".to_string())]
+        );
+    }
+
+    #[test]
+    fn no_endpoint_set_adds_nothing() {
+        let bindings = [model("anthropic", "claude-opus-5-5")];
+        assert!(endpoint_environment(&bindings, read(&[("ANTHROPIC_BASE_URL", "  ")])).unwrap().is_empty());
+        assert!(endpoint_environment(&bindings, read(&[])).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_mistyped_endpoint_stops_the_run_in_words() {
+        let bindings = [model("anthropic", "claude-opus-5-5")];
+        let error = endpoint_environment(&bindings, read(&[("ANTHROPIC_BASE_URL", "http://gateway.internal")]))
+            .unwrap_err();
+        let text = error.to_string();
+        assert!(text.starts_with("run_endpoint_invalid: ANTHROPIC_BASE_URL"), "{text}");
+    }
+}
+
+#[cfg(test)]
+mod local_preview_binding_tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    fn manifest() -> ResolvedEntrypointManifest {
+        use crate::canonical_templates::{StarterKind, starter_bundle};
+        let bundle = starter_bundle(Uuid::now_v7(), "Project", StarterKind::Agent, None).unwrap();
+        let entrypoint_id = *bundle.project.entrypoints.keys().next().unwrap();
+        let content = adk_studio_core::resolve_execution_snapshot(
+            &bundle.project,
+            1,
+            adk_studio_core::SnapshotOptions {
+                target: adk_studio_core::SnapshotTarget::Native,
+                entrypoint_ids: BTreeSet::from([entrypoint_id]),
+            },
+        )
+        .unwrap();
+        content.entrypoints[&entrypoint_id].clone()
+    }
+
+    fn keys(variable: &str) -> Option<String> {
+        variable.ends_with("_API_KEY").then(|| "key-from-this-machine".to_string())
+    }
+
+    #[test]
+    fn a_preview_gets_this_machines_key_for_its_own_session_only() {
+        let manifest = manifest();
+        let scope = "studio.deployment:0190f0aa-0000-7000-8000-000000000001";
+        let bindings = LocalRuntimeBindings::resolve_environment_for_scope(
+            WorkspaceScope::local(),
+            &manifest,
+            scope,
+            keys,
+        )
+        .unwrap();
+        let credentials = bindings
+            .binding_set
+            .bindings
+            .iter()
+            .filter(|binding| binding.kind == BindingKind::Credential)
+            .collect::<Vec<_>>();
+        assert!(!credentials.is_empty());
+        for credential in credentials {
+            let RuntimeBindingSource::ScopedHandle { scopes, variable, .. } = &credential.source
+            else {
+                panic!("a preview credential must be a scoped handle: {:?}", credential.source);
+            };
+            assert_eq!(scopes, &BTreeSet::from([scope.to_string()]));
+            assert_eq!(bindings.environment[variable], "key-from-this-machine");
+        }
+        bindings.validate_preview_scope(scope).unwrap();
+        assert!(bindings.validate_preview_scope("studio.preview:another").is_err());
+
+        // A Run's bindings name the variable itself, which no preview accepts.
+        let run = LocalRuntimeBindings::resolve_environment_with(
+            WorkspaceScope::local(),
+            &manifest,
+            keys,
+            |variable| RuntimeBindingSource::Environment {
+                variable: variable.to_string(),
+            },
+        )
+        .unwrap();
+        assert!(run.validate_preview_scope(scope).is_err());
+        assert_eq!(run.environment, bindings.environment);
+    }
+
+    #[test]
+    fn a_preview_without_the_key_says_which_variable_to_set() {
+        // The bindings carry key values, so they have no Debug to unwrap_err.
+        let Err(error) = LocalRuntimeBindings::resolve_environment_for_scope(
+            WorkspaceScope::local(),
+            &manifest(),
+            "studio.preview:anything",
+            |_| None,
+        ) else {
+            panic!("a preview without its key must not start");
+        };
+        assert!(matches!(error, LocalRunError::MissingBinding { .. }), "{error}");
+        assert!(error.to_string().contains("_API_KEY"), "{error}");
     }
 }
 

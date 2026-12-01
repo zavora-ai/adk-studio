@@ -46,6 +46,8 @@ function activeProjectUri(): vscode.Uri | undefined {
  */
 export class RoomViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   private view: vscode.WebviewView | undefined;
+  /** A reveal is under way: the view's first opening takes a moment. */
+  private revealing = false;
   private session: StudioSession | undefined;
   private projectId: string | undefined;
   private shownKey = '';
@@ -88,6 +90,39 @@ export class RoomViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     if (!this.followActive()) {
       this.useSession(this.session ?? this.manager.workspaceSessions()[0]);
       this.render();
+    }
+  }
+
+  /**
+   * Open the sidebar without taking the person away from what they are doing:
+   * when a Studio folder opens, when a canvas opens, when the ADK Studio view
+   * is shown. Does nothing when `adkStudio.openAgentSidebar` is off or the
+   * sidebar is already showing. `returnFocus` puts focus back where it was,
+   * since the first opening of a view can only be done by focusing it.
+   */
+  async reveal(returnFocus?: () => Thenable<unknown>): Promise<void> {
+    if (!vscode.workspace.getConfiguration('adkStudio').get<boolean>('openAgentSidebar', true)) {
+      return;
+    }
+    if (this.view !== undefined) {
+      if (!this.view.visible) {
+        this.view.show(true);
+      }
+      return;
+    }
+    if (this.revealing) {
+      return;
+    }
+    this.revealing = true;
+    try {
+      await vscode.commands.executeCommand(`${ROOM_VIEW_ID}.focus`);
+      if (returnFocus !== undefined) {
+        await returnFocus();
+      }
+    } catch {
+      // A layout that cannot show it (the view was removed by the person): leave it.
+    } finally {
+      this.revealing = false;
     }
   }
 

@@ -48,7 +48,7 @@ fn build(p: &ProjectSchema, case: &str) -> std::path::PathBuf {
     let mut c = std::fs::read_to_string(&toml).unwrap();
     c.push_str("\n[workspace]\n");
     std::fs::write(&toml, c).unwrap();
-    // ADK-Rust 3.0 is not on crates.io yet: resolve it from the pinned checkout.
+    // An adk-rust checkout named by ADK_STUDIO_ADK_SOURCE replaces the published crates.
     if let Some(patch) = adk_studio::native_target::adk_source_patch() {
         std::fs::create_dir_all(root.join(".cargo")).expect("mkdir .cargo");
         std::fs::write(root.join(".cargo/config.toml"), patch).expect("write patch");

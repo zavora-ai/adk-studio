@@ -79,6 +79,10 @@ agents to an existing project, with an entrypoint and tests of their own. \
 To have an agent work on its own at set times (a morning brief, a weekly competitor check), add a \
 schedule with studio_schedules: the Studio server runs it, and anything that needs approval waits \
 for a person. \
+Before setting an agent's model, call studio_models: it lists the exact model ids the provider \
+offers at the endpoint Studio reaches it at. A person can point OpenAI at any OpenAI-compatible \
+server (OPENAI_BASE_URL) and Anthropic at a gateway (ANTHROPIC_BASE_URL); there the usual model \
+names may not exist, and provider web search may not be offered. \
 A team is in `teams`: members that each run one of the project's agents, a `supervisor` \
 topology naming the coordinator member, and `relationships` from the coordinator to members, \
 `delegate` (called like a tool, the coordinator carries on) or `handoff` (the member takes the \
@@ -461,6 +465,19 @@ pub fn tools() -> Value {
             },
         },
         {
+            "name": "studio_models",
+            "title": "List the models a provider offers",
+            "description": "List the model ids a provider (anthropic, gemini, openai) offers for conversation at the endpoint Studio reaches it at: the provider's own, or one set with OPENAI_BASE_URL or ANTHROPIC_BASE_URL. Without `provider`, every provider that has a key. Set an agent's model to one of these ids exactly.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "provider": {"type": "string", "enum": ["anthropic", "gemini", "openai"]},
+                    "refresh": {"type": "boolean", "description": "Ask the endpoint again instead of using the list kept from the last ten minutes."},
+                },
+                "additionalProperties": false,
+            },
+        },
+        {
             "name": "studio_add_template",
             "title": "Add a library template to a project",
             "description": "Add a library template's agents to an existing project, placed beside what is there, with an entrypoint of their own (to talk to them) and the template's tests. Names that clash get a number. Returns the new revision's findings and what was added.",
@@ -758,6 +775,40 @@ async fn call(host: &LocalHost, name: &str, arguments: &Value) -> Result<Value, 
                 })
                 .collect();
             Ok(json!({ "templates": found, "count": found.len() }))
+        }
+        "studio_models" => {
+            let refresh = arguments.get("refresh").and_then(Value::as_bool).unwrap_or(false);
+            let asked: Vec<&str> = match arguments.get("provider").and_then(Value::as_str) {
+                Some(provider) => vec![provider],
+                None => crate::endpoints::PROVIDERS
+                    .iter()
+                    .copied()
+                    .filter(|provider| crate::endpoints::key(provider).is_some())
+                    .collect(),
+            };
+            let mut providers = Vec::new();
+            for provider in asked {
+                providers.push(match crate::endpoints::list_models(provider, refresh).await {
+                    Ok(list) => json!({
+                        "provider": provider,
+                        "endpoint": list.endpoint.url,
+                        "custom_endpoint": list.endpoint.custom,
+                        "models": list.models.iter().map(|model| model.id.as_str()).collect::<Vec<_>>(),
+                        "hidden": list.hidden,
+                    }),
+                    Err(error) => json!({
+                        "provider": provider,
+                        "endpoint": crate::endpoints::endpoint(provider).ok().map(|endpoint| endpoint.url),
+                        "error": error.to_string(),
+                    }),
+                });
+            }
+            if providers.is_empty() {
+                return Err(ToolError::Failed(
+                    "no provider key is set: set ANTHROPIC_API_KEY, GEMINI_API_KEY or OPENAI_API_KEY in the environment Studio is started from".into(),
+                ));
+            }
+            Ok(json!({ "providers": providers }))
         }
         "studio_schedules" => {
             let now = chrono::Utc::now();

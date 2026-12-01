@@ -67,6 +67,8 @@ impl Studio {
             + ComponentPackageStore
             + 'static,
     {
+        // Builds this server makes from here on may be reused for an unchanged snapshot.
+        builds_since();
         let runs = Arc::new(crate::local_run::LocalRunManager::default());
         let builds: Arc<dyn crate::pipeline::PipelineBuildStore> =
             Arc::new(crate::pipeline::PipelineBuildManager::default());
@@ -87,6 +89,19 @@ impl Studio {
             )),
             releases: Arc::new(crate::release::MemoryReleaseDeploymentStore::default()),
         }
+    }
+
+    /// Start every agent through `runs`: a Run, a Preview, and the health gate
+    /// that starts a deployment. A host with a run manager of its own sets it
+    /// here, so the console, the runs list and a deployment's invocations all
+    /// reach the agents in one place.
+    pub fn use_runs(&mut self, runs: Arc<crate::local_run::LocalRunManager>) {
+        self.previews = Arc::new(crate::preview::PreviewSessionManager::new(
+            runs.clone(),
+            Arc::new(crate::preview::MemoryPreviewSessionStore::default()),
+            self.builds.clone(),
+        ));
+        self.runs = runs;
     }
 }
 
@@ -1516,6 +1531,14 @@ async fn create_pipeline_build(
     if effective.build_executor == BuildExecutor::Local && !s.runtime_builds_enabled {
         effective.build_executor = BuildExecutor::Enterprise;
     }
+    // Run on an unchanged project asks for the same build again. When this
+    // server already built and verified it, start from that build instead of
+    // compiling and checking an identical target a second time.
+    if let Some(existing) =
+        reusable_build(&s, ws, snapshot_id, request.entrypoint_id, &effective).await
+    {
+        return Ok((StatusCode::OK, Json(existing)).into_response());
+    }
     let now = chrono::Utc::now().to_rfc3339();
     let id = Uuid::now_v7();
     let worker_request = BuildWorkerRequest {
@@ -1588,6 +1611,48 @@ async fn create_pipeline_build(
         return Ok((StatusCode::ACCEPTED, Json(record)).into_response());
     };
     complete_pipeline_build(&s, record, *worker).await
+}
+
+/// When this server process started. A build recorded before it may come from
+/// another Studio version, whose emitter wrote different code for the same
+/// snapshot, so only builds since then are reused.
+fn builds_since() -> chrono::DateTime<chrono::Utc> {
+    static SINCE: std::sync::OnceLock<chrono::DateTime<chrono::Utc>> = std::sync::OnceLock::new();
+    *SINCE.get_or_init(chrono::Utc::now)
+}
+
+/// A build of this snapshot and entrypoint that this server built locally
+/// with the same pipeline choices, that succeeded and passed every check:
+/// the newest one, if any.
+async fn reusable_build(
+    s: &Shared,
+    ws: WorkspaceScope,
+    snapshot_id: Uuid,
+    entrypoint_id: Uuid,
+    effective: &crate::pipeline::EffectivePipeline,
+) -> Option<crate::pipeline::PipelineBuildRecord> {
+    use crate::pipeline::{BuildExecutor, PipelineBuildStatus};
+    if effective.build_executor != BuildExecutor::Local {
+        return None;
+    }
+    let since = builds_since();
+    let builds = s.builds.list(ws.id(), snapshot_id).await.ok()?;
+    builds
+        .into_iter()
+        .filter(|build| {
+            build.entrypoint_id == entrypoint_id
+                && build.status == PipelineBuildStatus::Succeeded
+                && &build.effective_pipeline == effective
+                && build.output_artifact_id.is_some()
+                && build.external_verification.is_none()
+                && build
+                    .evidence
+                    .as_ref()
+                    .is_some_and(|evidence| evidence.tests_passed && evidence.protocol_smoke.passed())
+                && chrono::DateTime::parse_from_rfc3339(&build.created_at)
+                    .is_ok_and(|created| created >= since)
+        })
+        .max_by(|a, b| a.created_at.cmp(&b.created_at))
 }
 
 async fn complete_pipeline_build(
@@ -2431,7 +2496,10 @@ async fn deploy_request(
                     }
                     .await;
                     return match activated {
-                        Ok(healthy) => Ok((StatusCode::CREATED, Json(healthy))),
+                        Ok(healthy) => {
+                            retire_superseded_deployments(s, ws, &healthy).await;
+                            Ok((StatusCode::CREATED, Json(healthy)))
+                        }
                         Err(error) => {
                             // A deployment that cannot be recorded healthy keeps
                             // neither its process nor its snapshot pin.
@@ -2459,6 +2527,51 @@ async fn deploy_request(
         .await
         .map_err(release_error_response)?;
     Ok((StatusCode::CREATED, Json(failed)))
+}
+
+/// Stop the agents a healthy deployment replaced: earlier deployments of the
+/// same agent to the same environment, which are no longer active. Each kept
+/// a run and a pin on its snapshot, so without this every redeploy, promotion
+/// or rollback would leave one more agent running.
+async fn retire_superseded_deployments(
+    s: &Shared,
+    ws: WorkspaceScope,
+    healthy: &crate::release::StudioDeploymentRecord,
+) {
+    let Ok(deployments) = s
+        .releases
+        .list_deployments(ws.id(), Some(healthy.project_id))
+        .await
+    else {
+        return;
+    };
+    for superseded in deployments.into_iter().filter(|deployment| {
+        deployment.id != healthy.id
+            && deployment.agent_id == healthy.agent_id
+            && deployment.environment_id == healthy.environment_id
+            && !deployment.active
+            && deployment.status == crate::release::StudioDeploymentStatus::Healthy
+    }) {
+        let Some(run_id) = superseded.runtime_session_id else {
+            continue;
+        };
+        // A run's status is how its last turn ended; its process lives until
+        // it is stopped. A stopped one gave up its pin when it was retired.
+        let running = s
+            .runs
+            .record(ws, run_id)
+            .await
+            .is_ok_and(|run| run.status != crate::local_run::LocalRunStatus::Stopped);
+        if !running || s.runs.stop(ws, run_id).await.is_err() {
+            continue;
+        }
+        if let Ok(release) = s.releases.get_release(ws.id(), superseded.release_id).await {
+            let _ = s
+                .snapshot_store
+                .change_active_snapshot_sessions(ws, release.snapshot_id, -1)
+                .await;
+        }
+    }
 }
 
 /// Take the run a passed health gate started and pin its snapshot for the
@@ -3801,6 +3914,7 @@ impl IntoResponse for RunApiError {
             | LocalRunError::IncompatibleBindingSource { .. }
             | LocalRunError::UnexpectedEnvironmentVariable(_)
             | LocalRunError::InvalidEnvironmentVariable(_)
+            | LocalRunError::InvalidEndpoint(_)
             | LocalRunError::InvalidInput(_)
             | LocalRunError::ArtifactMismatch(_)
             | LocalRunError::NativeTarget(crate::native_target::NativeTargetError::Unsupported(

@@ -35,7 +35,7 @@ ui/screenshots/
 # Proptest regressions
 *.proptest-regressions
 
-# Local adk-rust patch (see .cargo/config.toml.example)
+# Local Cargo settings, such as a patch to an adk-rust checkout
 .cargo/config.toml
 
 # Extension build output

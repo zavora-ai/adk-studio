@@ -31,8 +31,6 @@ fn main() {
     for watched in [&repository, &packaged] {
         println!("cargo:rerun-if-changed={}", watched.display());
     }
-    println!("cargo:rerun-if-env-changed=ADK_STUDIO_ADK_SOURCE");
-    println!("cargo:rerun-if-env-changed=ADK_STUDIO_ADK_UI_SOURCE");
 
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR")).join("ui");
     let _ = std::fs::remove_dir_all(&out);

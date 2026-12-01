@@ -7,8 +7,7 @@
 # crates/adk-studio/builder-seed        every generated agent
 # crates/adk-studio/builder-seed-genui  an agent that draws: the base plus adk-surface with genui
 #
-# Cargo resolves with the repository's .cargo/config.toml, which patches every adk-* crate
-# to the pinned adk-rust checkout, as generated builds do (native_target::adk_source_patch).
+# Everything resolves from crates.io.
 # The drawing seed starts from the base lock, so it only adds packages: every version the
 # base pins stays the same. Run the tests afterwards; native_target checks both seeds.
 set -euo pipefail

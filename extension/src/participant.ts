@@ -99,7 +99,7 @@ export function registerParticipant(host: Host, manager: SessionManager): vscode
     stream.button({ command: 'adkStudio.openRoom', title: 'Open the agent sidebar' });
     return { metadata: { changed: progress.savedRevision !== undefined } };
   });
-  participant.iconPath = vscode.Uri.joinPath(host.context.extensionUri, 'media', 'studio.svg');
+  participant.iconPath = vscode.Uri.joinPath(host.context.extensionUri, 'media', 'crab.svg');
   // After a change, the natural next step is the project's own tests.
   participant.followupProvider = {
     provideFollowups(result) {

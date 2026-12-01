@@ -281,6 +281,24 @@ async function platformReq<T>(path: string): Promise<T> {
   return (text ? JSON.parse(text) : null) as T;
 }
 
+/** Where Studio reaches a provider: its own endpoint, or one the person set
+ *  with OPENAI_BASE_URL or ANTHROPIC_BASE_URL. */
+export interface ModelEndpoint {
+  provider: string;
+  url: string;
+  custom: boolean;
+  /** The variable that set it, when `custom`. */
+  variable?: string;
+}
+
+/** `GET /models?provider=…`: the models an endpoint offers for conversation. */
+export interface ModelList {
+  endpoint: ModelEndpoint;
+  models: { id: string; name?: string }[];
+  /** Listed models that cannot hold a conversation (embeddings, speech, images). */
+  hidden: number;
+}
+
 export interface CanonicalProjectSummary {
   id: string;
   name: string;
@@ -567,6 +585,10 @@ export interface StudioDeploymentRecord {
   status: 'pending' | 'activating' | 'healthy' | 'failed';
   active: boolean;
   failure: string | null;
+  /** The run that serves the deployment once its health check passed. */
+  runtime_session_id: string | null;
+  deployed_at: string;
+  binding_set?: { activations?: ActivationBinding[] };
 }
 
 export const canonicalApi = {
@@ -586,6 +608,9 @@ export const canonicalApi = {
     }),
   templates: () => canonicalReq<CanonicalTemplatePackage[]>('/templates'),
   library: () => canonicalReq<LibraryListing>('/library'),
+  /** The models a provider offers at the endpoint Studio reaches it at. */
+  models: (provider: string, refresh = false) =>
+    canonicalReq<ModelList>(`/models?provider=${encodeURIComponent(provider)}${refresh ? '&refresh=true' : ''}`),
   addLibraryTemplate: (projectId: string, expectedRevision: number, templateId: string) =>
     canonicalReq<LoadedAuthoringProject & { added: LibraryAdded }>(
       `/projects/${projectId}/library/${encodeURIComponent(templateId)}`,
@@ -617,7 +642,12 @@ export const canonicalApi = {
       method: 'PUT',
       body: JSON.stringify({ expected_revision: expectedRevision, strategy }),
     }),
-  buildProject: async (id: string): Promise<CanonicalBuildResult> => {
+  /** Snapshot the project and build each entrypoint. `onRequested` is called
+   *  once the snapshot exists and the builds are asked for: a local build
+   *  answers only when it has compiled and checked the target, so from then
+   *  until it answers, compiling is what is happening. An unchanged snapshot
+   *  answers at once with the build the server already verified. */
+  buildProject: async (id: string, onRequested?: () => void): Promise<CanonicalBuildResult> => {
     let loaded = canonicalSessions.get(id);
     if (!loaded) {
       loaded = await canonicalReq<LoadedAuthoringProject>(`/projects/${id}/authoring`);
@@ -638,6 +668,7 @@ export const canonicalApi = {
         expires_at: null,
       }),
     });
+    onRequested?.();
     const builds: PipelineBuildRecord[] = [];
     for (const entrypointId of entrypointIds) {
       builds.push(await canonicalReq<PipelineBuildRecord>(`/snapshots/${snapshot.id}/builds`, {
@@ -693,6 +724,9 @@ export const canonicalApi = {
     canonicalReq<DeploymentValidation>('/deployments/validate', {
       method: 'POST', body: JSON.stringify(request),
     }),
+  /** A project's deployments, newest revisions included. */
+  deployments: (projectId: string) =>
+    canonicalReq<StudioDeploymentRecord[]>(`/deployments?project_id=${encodeURIComponent(projectId)}`),
   deploy: (request: DeploymentRequest) =>
     canonicalReq<StudioDeploymentRecord>('/deployments', {
       method: 'POST',

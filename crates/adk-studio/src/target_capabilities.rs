@@ -4,7 +4,7 @@ use adk_studio_core::{CapabilityResolution, SnapshotTarget, resolve_target_capab
 use serde::Serialize;
 
 /// Version of the native emitter and its immutable build-cache namespace.
-pub const NATIVE_EMITTER_VERSION: &str = "native-action-core-v27";
+pub const NATIVE_EMITTER_VERSION: &str = "native-action-core-v28";
 
 /// Schema version for capability-report consumers.
 pub const TARGET_CAPABILITY_REPORT_VERSION: &str = "1.0";

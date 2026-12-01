@@ -13,7 +13,7 @@ import {
   type WorkspaceListing,
   type WorkspaceProblem,
 } from './core/api';
-import { LineSplitter, parseReadyLine, stripAnsi, versionAtLeast, type ReadyInfo } from './core/readyLine';
+import { isLegacyStudioLine, LineSplitter, parseReadyLine, stripAnsi, versionAtLeast, type ReadyInfo } from './core/readyLine';
 import { backoffDelay, SseParser } from './core/sse';
 import { newProjectBody, type NewProjectRequest } from './core/starts';
 import { readLibrary, type LibraryListing } from './core/library';
@@ -64,6 +64,9 @@ const UNTRUSTED_MESSAGE =
 const MAX_CRASH_RESTARTS = 5;
 const STABLE_AFTER_MS = 60_000;
 const REQUIRED_MAJOR = 3;
+/** How to get ADK Studio 3 in place of an older binary. */
+const INSTALL_ADVICE =
+  'Update it with "cargo install adk-studio", or set adkStudio.binaryPath to a 3.x binary.';
 
 interface Launched {
   child: ChildProcess;
@@ -402,11 +405,22 @@ export class StudioSession implements vscode.Disposable {
       const timer = setTimeout(() => {
         fail(
           `${binary} did not report that it is ready within ${Math.round(timeoutMs / 1000)} seconds. ` +
-            `This extension needs adk-studio ${REQUIRED_MAJOR}.0 or newer; an older binary does not understand ` +
-            '"serve --json". Update with "cargo install adk-studio --force", or raise ' +
-            'adkStudio.startupTimeoutSeconds if the machine is slow.',
+            `This extension needs ADK Studio ${REQUIRED_MAJOR}; an older binary does not understand ` +
+            `"serve --json". ${INSTALL_ADVICE} Or raise adkStudio.startupTimeoutSeconds if the machine is slow.`,
         );
       }, timeoutMs);
+
+      /** ADK Studio 1.x at its first words: stop it rather than wait. */
+      const refuseLegacy = (line: string): boolean => {
+        if (settled || !isLegacyStudioLine(line)) {
+          return false;
+        }
+        fail(
+          `${binary} is ADK Studio 1, which this extension cannot drive: it ignores "serve --json" and ` +
+            `starts its own server on port 3000. ${INSTALL_ADVICE}`,
+        );
+        return true;
+      };
 
       const remember = (line: string): void => {
         tail.push(line);
@@ -431,6 +445,7 @@ export class StudioSession implements vscode.Disposable {
           remember(clean);
           this.host.log.info(this.tag(clean));
         }
+        refuseLegacy(clean);
       };
       child.stdout?.setEncoding('utf8');
       child.stdout?.on('data', (chunk: string) => stdout.push(chunk).forEach(onStdoutLine));
@@ -448,6 +463,7 @@ export class StudioSession implements vscode.Disposable {
           remember(clean);
           this.host.log.info(this.tag(clean));
         }
+        refuseLegacy(clean);
       };
       child.stderr?.setEncoding('utf8');
       child.stderr?.on('data', (chunk: string) => stderr.push(chunk).forEach(onStderrLine));

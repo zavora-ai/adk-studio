@@ -11,8 +11,8 @@ support-desk/
   studio.layout.json    where things sit on the canvas
 ```
 
-> **Status: 3.0 in development.** This branch builds against ADK-Rust 3.0, which is not on
-> crates.io yet. See [Building](#building). The 1.x Studio is at the `v1.0.1` tag.
+> **Status: 3.0**, on [ADK-Rust 3.0](https://crates.io/crates/adk-rust). The 1.x Studio is at the
+> `v1.0.1` tag.
 
 ## What it does
 
@@ -58,7 +58,10 @@ support-desk/
 
 ## Quick start
 
+Studio compiles the agents it runs, so it needs Rust 1.95 (`rustup toolchain install 1.95.0`).
+
 ```bash
+cargo install adk-studio
 adk-studio new "Support Desk" --template support-helpdesk-team   # creates support-desk/
 adk-studio serve --open                                          # the UI, on http://localhost:8788
 ```
@@ -73,6 +76,32 @@ New projects default to Anthropic:
 export ANTHROPIC_API_KEY=...     # or GEMINI_API_KEY (GOOGLE_API_KEY works too) / OPENAI_API_KEY
 ```
 
+### Your own endpoint
+
+Point OpenAI or Anthropic at any server that speaks its API (a model on your own machine, a
+company or regional gateway, a router) with the variable the provider's own SDKs read:
+
+```bash
+export OPENAI_BASE_URL=http://localhost:8000/v1   # vLLM, Ollama, LM Studio, LiteLLM, most gateways
+export OPENAI_API_KEY=...                         # any value if the server does not check keys
+export ANTHROPIC_BASE_URL=https://gateway.example.com/anthropic   # anything that speaks the Messages API
+```
+
+The builder, every agent Studio runs, the preview and an exported project all use it, and
+`adk-studio models` (or the model field's suggestions, or `studio_models`) lists the models that
+endpoint offers, so you pick an id it has. A few things to know:
+
+- `OPENAI_BASE_URL` includes the `/v1`; `ANTHROPIC_BASE_URL` does not, as with the SDKs.
+- Through `OPENAI_BASE_URL`, Studio speaks Chat Completions only, which every compatible server has.
+- The library's templates name Claude models; on another endpoint, pick one of its models instead.
+  The builder uses `claude-opus-5-5` or `gpt-5-mini`; set `ADK_STUDIO_BUILDER_MODEL` to one the
+  endpoint offers.
+- Provider web search (**Searches the web**) runs on the provider's side, so most compatible
+  servers do not offer it.
+- Anthropic's key goes only over `https`, or `http` to this machine. A plain `http` address
+  elsewhere is refused before anything runs. An OpenAI-compatible server on your network may use
+  `http`, but its key then crosses the network unencrypted.
+
 ## Command line
 
 Every command takes `--dir <workspace>` (default: the current directory). Commands that report
@@ -83,6 +112,7 @@ something take `--json`, with the same fields the HTTP API and the MCP tools ret
 | `adk-studio serve [--port 8788] [--open] [--json]` | Serve the UI and API. `--port 0` picks a free port; `--json` prints one ready line for tools that start Studio. |
 | `adk-studio list` | List the projects in the workspace. |
 | `adk-studio new <name> [--start agent\|workflow\|team\|blank] [--template <id>]` | Create a project in its own folder, from a starting shape or a library template. |
+| `adk-studio models [--provider anthropic\|gemini\|openai]` | List the models each provider with a key offers, at its own endpoint or the one `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL` names. |
 | `adk-studio templates [words\|id] [--category <key>]` | List the agent library, find templates by words, or show one: its agents, how they work together and what to say to it. |
 | `adk-studio schedule list\|add\|pause\|resume\|remove\|run` | Have a project's agent work on its own: `schedule add --cron "0 9 * * 1-5" --timezone Africa/Nairobi --message "Write today's brief"`. Schedules run while a Studio server runs over the workspace. |
 | `adk-studio add <template> [--project <project>]` | Add a library template's agents to a project, beside what is there, with an entrypoint and tests of their own. |
@@ -180,6 +210,13 @@ answered for anyone: the run waits, and Watch puts it among the things waiting f
 live in `.studio/schedules.json`, next to run history; one server runs them at a time, and times
 missed while no server was running are not made up for.
 
+**Deploy** keeps an agent running for other programs to call. It publishes the build Run checked as
+a versioned release, then starts it, and the agent goes live only once it starts and answers. On a
+standalone Studio it runs on this machine for as long as Studio does. The dialog opens its console
+and gives the `curl` command that sends it a message; the reply appears in that console. Deploying
+again replaces the running agent, and **Roll back** brings back the one before. Releases and
+deployments are kept in memory, so after Studio restarts, run the project once and deploy again.
+
 ## Tools for your agents
 
 An agent gets its tools from MCP tool servers. A server belongs to the project, so several agents
@@ -274,6 +311,7 @@ beyond the provider's. In the file it is a built-in toolset,
 `{"kind": "builtin", "config": {"adapter": "adk_web_search"}}`. Each search shows as a step in the
 conversation ("Searching the web for ..." then "Found 5 pages", with the titles and links).
 `agent.web_search_provider_unsupported` reports an agent whose provider has no built-in search.
+Through `OPENAI_BASE_URL` or `ANTHROPIC_BASE_URL`, search works only if that endpoint offers it.
 
 ### Forms and cards
 
@@ -368,7 +406,8 @@ Register Studio as an MCP server and your agent can design alongside you:
 Tools: `studio_workspace`, `studio_read_project`, `studio_describe_project`, `studio_check`,
 `studio_run_tests`, `studio_talk`, `studio_replay`, `studio_compare`, `studio_test_tool_server`,
 `studio_library`, `studio_create_project`, `studio_add_template`, `studio_schedules`,
-`studio_edit_project`, `studio_write_project`. `studio_library` finds ready-made templates and
+`studio_models`, `studio_edit_project`, `studio_write_project`. `studio_models` lists the exact
+model ids a provider offers at its endpoint. `studio_library` finds ready-made templates and
 returns one with its full instructions, so an agent can start from tested agents instead of writing
 them from nothing; `studio_schedules` has a project's agent run on its own at set times. `studio_run_tests` replays the project's tests for
 free, and `studio_talk` sends a message to the running agent and returns its reply and tool calls,
@@ -412,27 +451,17 @@ view, and MCP registration for the editor's agents. See [extension/README.md](ex
 
 Requirements: Rust 1.95, Node 20 or later.
 
-ADK-Rust 3.0 and adk-ui 3.0 are unpublished, so the build patches the `adk-*` crates and `adk-ui`
-to local checkouts:
-
 ```bash
-git clone https://github.com/zavora-ai/adk-rust ../adk-rust-studio-pin
-git -C ../adk-rust-studio-pin checkout b09005b535fdc32913b2c27e0efe4a1bf02a3000
-git clone https://github.com/zavora-ai/adk-ui ../adk-ui
-cp .cargo/config.toml.example .cargo/config.toml
-
 (cd ui && npm ci && npm run build)   # the binary embeds ui/dist
 cargo build -p adk-studio
 ```
 
-Projects that Studio generates and runs resolve ADK-Rust and adk-ui from the same checkouts
-(`ADK_STUDIO_ADK_SOURCE` and `ADK_STUDIO_ADK_UI_SOURCE`, which a binary built this way
-remembers). Exported code pins
-`=3.0.0` from the registry and builds once 3.0 is published. When that happens, delete
-`.cargo/config.toml` and the patch disappears.
+ADK-Rust 3.0 and adk-ui 3.0 come from crates.io, and so do the projects Studio generates:
+exported code pins `=3.0.0`. To try Studio on an unreleased ADK-Rust, set `ADK_STUDIO_ADK_SOURCE`
+to an adk-rust checkout: generated projects then build against it instead of crates.io.
 
-A project whose agent draws forms builds from a second seed, `crates/adk-studio/builder-seed-genui/`,
-which adds `adk-surface` with `genui` (71 more crates, about 1 GB more build cache, a few minutes on
+A project whose agent draws forms or charts builds from a second seed, `crates/adk-studio/builder-seed-genui/`,
+which adds `adk-surface` with `genui` and `adk-ui` (81 more crates, about 1 GB more build cache, a few minutes on
 the first build). Both seeds' `Cargo.lock` files are regenerated with
 `scripts/regenerate-seed-locks.sh`, which keeps every version the base lock pins.
 
@@ -442,7 +471,7 @@ The binary embeds the built UI, and generated projects build from the seed locks
 cannot reach outside its folder, so `scripts/package-release.sh` builds the UI, copies it into
 `crates/adk-studio/ui-dist/` (git ignores it) and checks that the package carries the UI, both seed
 locks (`crates/adk-studio/seeds/`, kept in step by `scripts/regenerate-seed-locks.sh`) and the
-agent library. It does not publish. `adk-studio-core` goes first, once ADK-Rust 3.0 is on crates.io.
+agent library. It does not publish. `adk-studio-core` goes first, then `adk-studio`.
 
 ### Tests
 
@@ -459,6 +488,7 @@ cargo test -p adk-studio --test protocol -- --ignored               # generated 
 | Variable | Purpose |
 | --- | --- |
 | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` / `GOOGLE_API_KEY`, `OPENAI_API_KEY` | Provider keys for runs and for the builder. |
+| `OPENAI_BASE_URL`, `ANTHROPIC_BASE_URL` | An endpoint of your own for that provider (see [Your own endpoint](#your-own-endpoint)). Default: the provider's own. |
 | `ADK_STUDIO_DIR`, `ADK_STUDIO_PORT`, `ADK_STUDIO_HOST` | Defaults for `--dir`, `--port`, `--host`. |
 | `ADK_STUDIO_ALLOWED_HOSTS` | Extra host names the server answers to (comma separated). It answers only to loopback names by default, and takes changes only from its own pages and from tools (the editor extension, the CLI, coding agents), never from another website open in the same browser. |
 | `ADK_STUDIO_BUILDER_PROVIDER`, `ADK_STUDIO_BUILDER_MODEL` | Which model the builder uses. Default: the first provider with a key, Anthropic first. |
@@ -468,8 +498,7 @@ cargo test -p adk-studio --test protocol -- --ignored               # generated 
 | `ADK_STUDIO_RUN_HISTORY` | What run history keeps in `.studio/runs/`: `full` (the default), `redacted` (every run and event, without message text, tool arguments or results) or `off`. |
 | `STUDIO_BUILD_CACHE` | Where generated targets are built and cached. Default: a folder in the system temp directory. Builds unused for a week and run files older than a day are removed when the server starts. |
 | `ADK_STUDIO_UI` | Serve the UI from a folder on disk instead of the embedded one (UI development). |
-| `ADK_STUDIO_ADK_SOURCE` | ADK-Rust checkout that generated targets build against, until 3.0 is published. |
-| `ADK_STUDIO_ADK_UI_SOURCE` | adk-ui checkout that agents drawing charts build against, until adk-ui 3.0 is published. |
+| `ADK_STUDIO_ADK_SOURCE` | An ADK-Rust checkout that generated projects build against instead of crates.io. |
 
 ## License
 

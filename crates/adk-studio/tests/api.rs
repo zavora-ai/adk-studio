@@ -1128,6 +1128,126 @@ async fn pipeline_override_builds_the_same_snapshot_and_is_workspace_scoped() {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
+/// Run on an unchanged project asks for the same build again: the server
+/// answers with the build it already verified instead of compiling the same
+/// target a second time. A build that failed a check is never reused.
+#[tokio::test]
+async fn an_unchanged_snapshot_reuses_its_verified_local_build() {
+    use adk_studio::pipeline::{
+        BuildEvidence, BuildExecutor, BuildProvenance, BuildSbom, DeploymentController,
+        EffectivePipeline, EmitterKind, PipelineBuildRecord, PipelineBuildStatus,
+        ProtocolSmokeEvidence, RunLocation, artifact_manifest,
+    };
+
+    let (state, app) = canonical_studio();
+    let (status, created) = call(
+        app.clone(),
+        "POST",
+        "/projects/new",
+        Some(r#"{"name":"Run twice","template":"llm"}"#.into()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{created:#?}");
+    let project_id = created["metadata"]["id"].as_str().unwrap();
+    let entrypoint_id = created["authoring"]["entrypoints"][0]["id"].as_str().unwrap();
+    let (status, snapshot_json) = call(
+        app.clone(),
+        "POST",
+        &format!("/projects/{project_id}/snapshots"),
+        Some(
+            serde_json::json!({
+                "revision": 1, "target": "native", "entrypoint_ids": [entrypoint_id],
+                "retention": "durable", "expires_at": null
+            })
+            .to_string(),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{snapshot_json:#?}");
+    let snapshot_id = uuid::Uuid::parse_str(snapshot_json["id"].as_str().unwrap()).unwrap();
+    let entrypoint = uuid::Uuid::parse_str(entrypoint_id).unwrap();
+    let snapshot = state
+        .snapshot_store
+        .get_snapshot(WorkspaceScope::local(), snapshot_id)
+        .await
+        .unwrap();
+
+    let verified_build = |id: uuid::Uuid, output, artifact_id, scripted_turn: bool| {
+        let now = chrono::Utc::now().to_rfc3339();
+        PipelineBuildRecord {
+            id,
+            workspace_id: WorkspaceScope::local().id(),
+            snapshot_id,
+            snapshot_checksum: snapshot.snapshot_checksum.clone(),
+            entrypoint_id: entrypoint,
+            effective_pipeline: EffectivePipeline {
+                emitter: EmitterKind::NativeRust,
+                build_executor: BuildExecutor::Local,
+                run_location: RunLocation::Local,
+                deployment_controller: DeploymentController::None,
+            },
+            status: PipelineBuildStatus::Succeeded,
+            worker_request: None,
+            evidence: Some(BuildEvidence {
+                source: artifact_manifest(
+                    "application/vnd.adk.source.v1+json",
+                    &BTreeMap::from([("snapshot.json".into(), b"exact snapshot".to_vec())]),
+                )
+                .unwrap(),
+                output,
+                dependency_lock_checksum: snapshot.dependency_lock_checksum.clone(),
+                sbom: BuildSbom { format: "CycloneDX".into(), spec_version: "1.5".into(), components: Vec::new() },
+                provenance: BuildProvenance {
+                    builder_id: "test:local".into(),
+                    invocation_id: uuid::Uuid::now_v7(),
+                    snapshot_checksum: snapshot.snapshot_checksum.clone(),
+                    source_checksum: snapshot.source_checksum.clone(),
+                    dependency_lock_checksum: snapshot.dependency_lock_checksum.clone(),
+                    toolchain: "test".into(),
+                    started_at: now.clone(),
+                    finished_at: now.clone(),
+                },
+                protocol_smoke: ProtocolSmokeEvidence {
+                    protocol_version: adk_studio_core::GENERATED_TARGET_PROTOCOL_VERSION.into(),
+                    handshake: true,
+                    entrypoint_discovery: true,
+                    scripted_turn,
+                    cancellation: true,
+                    shutdown: true,
+                },
+                tests_passed: true,
+                redacted_logs_checksum: snapshot.snapshot_checksum.clone(),
+            }),
+            output_artifact_id: Some(artifact_id),
+            external_verification: None,
+            created_by: uuid::Uuid::from_u128(700),
+            created_at: now.clone(),
+            finished_at: Some(now),
+        }
+    };
+
+    // A build whose scripted turn failed is never the one handed back.
+    let failed_id = uuid::Uuid::now_v7();
+    let (output, artifact_id) = stored_native_artifact(&state, &snapshot, entrypoint, failed_id).await;
+    state.builds.record(verified_build(failed_id, output, artifact_id, false)).await.unwrap();
+    let verified_id = uuid::Uuid::now_v7();
+    let (output, artifact_id) = stored_native_artifact(&state, &snapshot, entrypoint, verified_id).await;
+    state.builds.record(verified_build(verified_id, output, artifact_id, true)).await.unwrap();
+
+    let (status, again) = call(
+        app.clone(),
+        "POST",
+        &format!("/snapshots/{snapshot_id}/builds"),
+        Some(serde_json::json!({ "entrypoint_id": entrypoint_id, "overrides": {} }).to_string()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{again:#?}");
+    assert_eq!(again["id"], verified_id.to_string());
+    assert_eq!(again["status"], "succeeded");
+    let (_, listed) = call(app, "GET", &format!("/snapshots/{snapshot_id}/builds"), None).await;
+    assert_eq!(listed.as_array().map(Vec::len), Some(2), "no new build was recorded: {listed:#?}");
+}
+
 #[tokio::test]
 async fn enterprise_preview_pins_verified_identity_replays_and_cancels_without_deployment() {
     use adk_studio::pipeline::{
@@ -1634,6 +1754,28 @@ async fn release_is_idempotent_scoped_and_deployment_waits_for_health() {
     .await;
     assert_eq!(status, StatusCode::CREATED, "{second:#?}");
     assert_eq!(second["previous_deployment_id"], deployment["id"]);
+    // The deployment it replaced no longer keeps an agent running.
+    let run_status = |deployment: &serde_json::Value| {
+        let state = state.clone();
+        let run_id =
+            uuid::Uuid::parse_str(deployment["runtime_session_id"].as_str().unwrap()).unwrap();
+        async move {
+            state
+                .runs
+                .record(WorkspaceScope::local(), run_id)
+                .await
+                .unwrap()
+                .status
+        }
+    };
+    assert_eq!(
+        run_status(&deployment).await,
+        adk_studio::local_run::LocalRunStatus::Stopped
+    );
+    assert_ne!(
+        run_status(&second).await,
+        adk_studio::local_run::LocalRunStatus::Stopped
+    );
     let (status, rolled_back) = call_idempotent(
         app.clone(),
         "POST",
@@ -1644,6 +1786,10 @@ async fn release_is_idempotent_scoped_and_deployment_waits_for_health() {
     .await;
     assert_eq!(status, StatusCode::CREATED, "{rolled_back:#?}");
     assert_eq!(rolled_back["rollback_of_deployment_id"], second["id"]);
+    assert_eq!(
+        run_status(&second).await,
+        adk_studio::local_run::LocalRunStatus::Stopped
+    );
     assert_eq!(rolled_back["binding_set"], deployment["binding_set"]);
     assert_eq!(
         rolled_back["artifact_checksum"],

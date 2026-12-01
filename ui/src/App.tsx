@@ -153,7 +153,7 @@ export function App() {
   const buildWatchTimer = useRef<number | null>(null);
   /** Non-null while a run is preparing, so the wait is visible. */
   const [buildWatch, setBuildWatch] = useState<
-    { build: PipelineBuildRecord | null; starting: boolean; error: string | null; startedAt: number } | null
+    { build: PipelineBuildRecord | null; requested: boolean; starting: boolean; error: string | null; startedAt: number } | null
   >(null);
   const [dockTab, setDockTab] = useState<DockTab>('builder');
   const [builderWorking, setBuilderWorking] = useState(false);
@@ -1073,7 +1073,7 @@ export function App() {
       setBuild({ state: 'building', text: 'Preparing target…' });
       // The modal shows what the polling already knows; without it this is a
       // silent wait of up to fifteen minutes.
-      setBuildWatch({ build: null, starting: false, error: null, startedAt: Date.now() });
+      setBuildWatch({ build: null, requested: false, starting: false, error: null, startedAt: Date.now() });
       setBuildWatchShown(false);
       if (buildWatchTimer.current !== null) window.clearTimeout(buildWatchTimer.current);
       // 600ms was not enough: a cache-hit build finishes around a second, so
@@ -1084,6 +1084,7 @@ export function App() {
       try {
         const started = await buildAndStart(projectId, {
           mode,
+          onRequested: () => setBuildWatch((w) => (w ? { ...w, requested: true } : w)),
           onBuild: (b) => setBuildWatch((w) => (w ? { ...w, build: b } : w)),
           // The build is done; a failure past here is the run, not the build.
           onStarting: (b) => setBuildWatch((w) => (w ? { ...w, build: b, starting: true } : w)),
@@ -1258,7 +1259,7 @@ export function App() {
   /** The run the Processes list last attached the dock to. */
   const attachedRun = useRef<string | null>(null);
   /** Open a run from the Processes list: its project, then its console. */
-  const openRun = async (summary: RunSummary) => {
+  const openRun = async (summary: Pick<RunSummary, 'id' | 'project_id'>) => {
     if (busy) return;
     setError(null);
     try {
@@ -1516,6 +1517,7 @@ export function App() {
   const buildModal = buildWatch && buildWatchShown ? (
     <BuildProgress
       build={buildWatch.build}
+      requested={buildWatch.requested}
       starting={buildWatch.starting}
       error={buildWatch.error}
       startedAt={buildWatch.startedAt}
@@ -2066,7 +2068,7 @@ export function App() {
             busy={busy}
             onBusy={setBusy}
             onComplete={setNotice}
-            onError={setError}
+            onOpenRun={(runId) => void openRun({ id: runId, project_id: projectId })}
             onClose={() => setShowPublish(false)}
           />
         ) : (
