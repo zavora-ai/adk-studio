@@ -17,8 +17,8 @@ import { StudioError, type ReadyState, type SessionManager, type StudioSession }
 import type { SetupChecks } from './setup';
 import type { RoomViewProvider } from './room';
 
-// The extension's Marketplace ID is the one ADK Rust was published under, so
-// installs of that extension update to this one.
+// The extension keeps the Marketplace ID and name of the earlier ADK Rust
+// extension, so installs of that extension update to this one.
 const WALKTHROUGH_ID = 'zavora-ai.adk-rust-extension#adkStudio.getStarted';
 
 interface Target {
