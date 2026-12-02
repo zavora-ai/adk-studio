@@ -1,10 +1,20 @@
 {
   "name": "adk-rust-extension",
   "displayName": "ADK Rust",
-  "description": "Build adk-rust agents on a canvas inside VS Code: a visual editor for studio.project.json, Studio findings as diagnostics, and Studio tools for coding agents.",
-  "version": "3.0.0",
+  "description": "Design AI agents on a canvas, talk to them beside your code, and run them as native Rust. 51 ready-made agents, live chat, tests and checks, with Gemini, OpenAI, Anthropic or local models.",
+  "version": "3.0.1",
   "publisher": "zavora-ai",
   "license": "Apache-2.0",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#161B26",
+    "theme": "dark"
+  },
+  "pricing": "Free",
+  "homepage": "https://github.com/zavora-ai/adk-studio/tree/main/extension#readme",
+  "bugs": {
+    "url": "https://github.com/zavora-ai/adk-studio/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/zavora-ai/adk-studio.git",
@@ -15,16 +25,29 @@
   },
   "categories": [
     "AI",
+    "Chat",
     "Visualization",
-    "Other"
+    "Testing"
   ],
   "keywords": [
     "adk",
     "adk-rust",
+    "ai",
+    "ai agents",
     "agents",
+    "multi-agent",
+    "agent builder",
+    "llm",
     "rust",
     "mcp",
-    "workflow"
+    "visual editor",
+    "canvas",
+    "workflow",
+    "chat",
+    "openai",
+    "anthropic",
+    "gemini",
+    "ollama"
   ],
   "extensionKind": [
     "workspace"
@@ -529,7 +552,7 @@
     "watch": "node esbuild.mjs --watch",
     "check": "npm run typecheck && npm run test && npm run build",
     "vscode:prepublish": "npm run check && node esbuild.mjs --production",
-    "package": "vsce package --no-dependencies"
+    "package": "vsce package --no-dependencies --baseContentUrl https://github.com/zavora-ai/adk-studio/blob/main/extension --baseImagesUrl https://github.com/zavora-ai/adk-studio/raw/main/extension"
   },
   "dependencies": {
     "jsonc-parser": "^3.3.1"

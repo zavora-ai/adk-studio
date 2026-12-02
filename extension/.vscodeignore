@@ -1,7 +1,9 @@
 **
 !dist/extension.js
 !bin/**
-!media/**
+!media/icon.png
+!media/crab.svg
+!media/walkthrough/**
 !package.json
 !README.md
 !LICENSE
