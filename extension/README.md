@@ -19,7 +19,7 @@ An ADK Studio project is two plain files in a folder of your workspace: `studio.
 ## Requirements
 
 - VS Code 1.106 or newer: the Agents view is contributed to the secondary side bar, which earlier versions do not accept.
-- The `adk-studio` binary, version 3.0 or newer: `cargo install adk-studio` (Rust 1.95), then put it on `PATH` or set `adkStudio.binaryPath` to it. ADK Studio 1 is refused with a message saying how to update. This extension replaces the earlier ADK Rust extension (`zavora-ai.adk-rust-extension`); uninstall that one.
+- The `adk-studio` binary, version 3.0 or newer: `cargo install adk-studio` (Rust 1.95), then put it on `PATH` or set `adkStudio.binaryPath` to it. ADK Studio 1 is refused with a message saying how to update. This extension is published under the earlier ADK Rust extension's ID (`zavora-ai.adk-rust-extension`), so an installed ADK Rust updates to it.
 - A provider key only for live runs. Scripted runs need none.
 
 Run **ADK Studio: Get Started** for a guided setup, or **ADK Studio: Check Setup** to see what the extension found.
