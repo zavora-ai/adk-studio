@@ -1,5 +1,5 @@
 {
-  "name": "adk-studio",
+  "name": "adk-rust-extension",
   "displayName": "ADK Studio",
   "description": "Build adk-rust agents on a canvas inside VS Code: a visual editor for studio.project.json, Studio findings as diagnostics, and Studio tools for coding agents.",
   "version": "3.0.0",
