@@ -141,19 +141,19 @@ pub fn builder_calls(s: &ProjectServices) -> String {
 pub fn dependencies(s: &ProjectServices) -> Vec<(&'static str, &'static str)> {
     let mut out = Vec::new();
     if s.artifact != ArtifactBackend::None {
-        out.push(("adk-artifact", "3.0.0"));
+        out.push(("adk-artifact", "3.1.0"));
     }
     if s.memory != MemoryBackend::None {
-        out.push(("adk-memory", "3.0.0"));
+        out.push(("adk-memory", "3.1.0"));
     }
     if let Some(rag) = &s.rag {
-        out.push(("adk-rag", "3.0.0"));
+        out.push(("adk-rag", "3.1.0"));
         if rag.store == RagStore::PgVector {
             out.push(("sqlx", "0.8"));
         }
     }
     if s.telemetry.is_some() {
-        out.push(("adk-telemetry", "3.0.0"));
+        out.push(("adk-telemetry", "3.1.0"));
     }
     out
 }

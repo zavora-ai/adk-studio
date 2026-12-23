@@ -190,21 +190,27 @@ fn env(name: &str) -> Option<String> {
         .filter(|value| !value.trim().is_empty())
 }
 
+/// Provider, key variables and default model, in the order the builder tries them.
+const CANDIDATES: [(&str, &[&str], &str); 3] = [
+    ("anthropic", &["ANTHROPIC_API_KEY"], "claude-opus-5-5"),
+    (
+        "gemini",
+        &["GEMINI_API_KEY", "GOOGLE_API_KEY"],
+        "gemini-3.8-flash",
+    ),
+    (
+        "openai",
+        &["OPENAI_API_KEY"],
+        adk_model::catalog::OPENAI_DEFAULT,
+    ),
+];
+
 /// Provider and model for the builder: an explicit choice, else the first
 /// provider that has a key, Anthropic first.
 fn choose_model() -> Result<Chosen, String> {
     let model_override = env("ADK_STUDIO_BUILDER_MODEL");
-    let candidates: [(&'static str, &[&str], &str); 3] = [
-        ("anthropic", &["ANTHROPIC_API_KEY"], "claude-opus-5-5"),
-        (
-            "gemini",
-            &["GEMINI_API_KEY", "GOOGLE_API_KEY"],
-            "gemini-3.8-flash",
-        ),
-        ("openai", &["OPENAI_API_KEY"], "gpt-5-mini"),
-    ];
     let wanted = env("ADK_STUDIO_BUILDER_PROVIDER");
-    for (provider, variables, default_model) in candidates {
+    for (provider, variables, default_model) in CANDIDATES {
         if wanted.as_deref().is_some_and(|wanted| wanted != provider) {
             continue;
         }
@@ -1295,6 +1301,43 @@ async fn run_turn(session: &Arc<BuilderSession>, message: String) -> Result<(), 
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod default_model_tests {
+    use super::CANDIDATES;
+    use crate::schema::{NodeKind, Provider, WorkflowSchema};
+    use adk_model::catalog::{ModelLifecycle, lookup_model};
+
+    /// A provider retires models between Studio releases, and a new project or
+    /// builder session that starts on one fails at its first call.
+    #[test]
+    fn every_default_model_is_one_the_provider_still_offers() {
+        let mut defaults: Vec<(&str, String)> = CANDIDATES
+            .iter()
+            .map(|(provider, _, model)| (*provider, (*model).to_owned()))
+            .collect();
+        for provider in [Provider::Gemini, Provider::OpenAi, Provider::Anthropic] {
+            defaults.push((
+                provider.cargo_feature(),
+                provider.default_model().to_owned(),
+            ));
+        }
+        for node in WorkflowSchema::with_entry("starter").nodes {
+            if let NodeKind::Agent { model, .. } = node.kind {
+                defaults.push(("gemini", model));
+            }
+        }
+        for (provider, model) in defaults {
+            let entry = lookup_model(provider, &model)
+                .unwrap_or_else(|| panic!("{provider} model {model} is not in the catalog"));
+            assert_eq!(
+                entry.lifecycle,
+                ModelLifecycle::Active,
+                "{provider} model {model}"
+            );
+        }
+    }
 }
 
 #[cfg(test)]

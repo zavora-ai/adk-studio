@@ -179,13 +179,13 @@ fn turn_loop(p: &ProjectSchema) -> String {
 
 fn cargo_toml(p: &ProjectSchema) -> String {
     let mut deps = vec![
-        ("adk-core", "3.0.0"),
-        ("adk-agent", "3.0.0"),
-        ("adk-model", "3.0.0"),
-        ("adk-tool", "3.0.0"),
-        ("adk-runner", "3.0.0"),
-        ("adk-session", "3.0.0"),
-        ("adk-graph", "3.0.0"),
+        ("adk-core", "3.1.0"),
+        ("adk-agent", "3.1.0"),
+        ("adk-model", "3.1.0"),
+        ("adk-tool", "3.1.0"),
+        ("adk-runner", "3.1.0"),
+        ("adk-session", "3.1.0"),
+        ("adk-graph", "3.1.0"),
     ];
     // The turn loop serialises every event and stamps a session id, so these
     // are needed by every project rather than only by action nodes.
@@ -193,7 +193,7 @@ fn cargo_toml(p: &ProjectSchema) -> String {
     deps.push(("tokio-stream", "0.1"));
     deps.push(("uuid", "1"));
     if has_action(p) {
-        deps.push(("adk-action", "3.0.0"));
+        deps.push(("adk-action", "3.1.0"));
     }
     deps.extend(services::dependencies(&p.services));
     let dep_lines: String = deps

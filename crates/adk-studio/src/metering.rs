@@ -14,6 +14,7 @@
 //! Requirement 8.1, design §8.
 
 use crate::schema::{NodeKind, ProjectSchema};
+use adk_model::pricing::PricingCatalog;
 
 /// USD per million tokens.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -22,40 +23,24 @@ pub struct Price {
     pub output: f64,
 }
 
-/// Price for a model, or `None` when there is no published rate for it.
+/// Price for a model today, or `None` when there is no published rate for it.
+///
+/// Rates come from adk-model's price list, so they follow the ADK-Rust version
+/// Studio is built with.
 pub fn price(model: &str) -> Option<Price> {
-    Some(match model {
-        "gemini-2.5-flash" => Price {
-            input: 0.15,
-            output: 0.60,
-        },
-        "gemini-2.5-pro" => Price {
-            input: 1.25,
-            output: 10.0,
-        },
-        "gpt-4o" => Price {
-            input: 2.50,
-            output: 10.0,
-        },
-        "gpt-4o-mini" => Price {
-            input: 0.15,
-            output: 0.60,
-        },
-        "claude-sonnet-4" => Price {
-            input: 3.00,
-            output: 15.0,
-        },
-        "claude-haiku-3.5" => Price {
-            input: 0.80,
-            output: 4.00,
-        },
-        // Local inference is genuinely free; billing it is the sharpest case
-        // against a silent fallback.
-        m if m.starts_with("ollama/") => Price {
+    // Local inference is genuinely free; billing it is the sharpest case
+    // against a silent fallback.
+    if model.starts_with("ollama/") {
+        return Some(Price {
             input: 0.0,
             output: 0.0,
-        },
-        _ => return None,
+        });
+    }
+    let listed = PricingCatalog::standard().lookup(None, model)?;
+    let rates = listed.rates_for(0, chrono::Utc::now().date_naive());
+    Some(Price {
+        input: rates.input,
+        output: rates.output,
     })
 }
 

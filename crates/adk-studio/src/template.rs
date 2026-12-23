@@ -185,7 +185,7 @@ fn agent(id: &str, label: &str, instruction: &str, tools: Vec<&str>) -> crate::s
         id: id.into(),
         label: label.into(),
         kind: NodeKind::Agent {
-            model: "gemini-2.5-flash".into(),
+            model: "gemini-3.8-flash".into(),
             instruction: instruction.into(),
             tools: tools
                 .into_iter()

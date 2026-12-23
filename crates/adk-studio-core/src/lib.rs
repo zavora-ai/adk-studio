@@ -47,3 +47,8 @@ pub type JsonValue = serde_json::Value;
 
 /// A JSON Schema value retained without converting it into runtime objects.
 pub type JsonSchema = serde_json::Value;
+
+// Compiles and runs the README's samples as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

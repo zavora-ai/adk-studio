@@ -164,7 +164,7 @@ impl WorkflowSchema {
                     id: "agent".into(),
                     label: "Agent".into(),
                     kind: NodeKind::Agent {
-                        model: "gemini-2.5-flash".into(),
+                        model: "gemini-3.8-flash".into(),
                         instruction: String::new(),
                         tools: Vec::new(),
                     },

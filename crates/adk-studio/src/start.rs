@@ -175,7 +175,7 @@ pub fn for_start(
     }
 
     if start.coordinated() {
-        p.team = p.team.clone().with_coordinator("gemini-2.5-flash");
+        p.team = p.team.clone().with_coordinator("gemini-3.8-flash");
         // Without an edge from the coordinator, codegen attaches no members —
         // `edges_from(coordinator.id)` is what emits `.tool`/`.sub_agent`.
         let coordinator = p.team.coordinator.as_ref().expect("just set").id.clone();

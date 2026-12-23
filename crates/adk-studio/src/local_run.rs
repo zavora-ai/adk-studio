@@ -3248,6 +3248,46 @@ fn worker_executable() -> Result<PathBuf, LocalRunError> {
     std::env::current_exe().map_err(LocalRunError::Io)
 }
 
+/// What a confined program needs of the system it runs on.
+#[derive(Default)]
+struct SystemRuntime {
+    read: Vec<PathBuf>,
+    /// Symbolic links to recreate: the text of each, and where it stands.
+    links: Vec<(std::ffi::OsString, PathBuf)>,
+}
+
+/// The programs, libraries and configuration a confined target reads. Empty
+/// except on Linux: bubblewrap starts from an empty root, where a target
+/// without its loader and C library exits before it runs, while the macOS
+/// enforcer grants the system runtime itself.
+fn system_runtime(network: bool) -> SystemRuntime {
+    let mut system = SystemRuntime::default();
+    if !cfg!(target_os = "linux") {
+        return system;
+    }
+    system.read.extend(["/usr", "/etc"].map(PathBuf::from));
+    system.read.retain(|dir| dir.is_dir());
+    // `/etc/resolv.conf` is often a link into `/run`, which stays hidden.
+    if network && let Ok(resolver) = std::fs::canonicalize("/etc/resolv.conf") {
+        system.read.push(resolver);
+    }
+    for dir in ["/bin", "/sbin", "/lib", "/lib32", "/lib64", "/libx32"] {
+        let path = PathBuf::from(dir);
+        let Ok(metadata) = std::fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if !metadata.file_type().is_symlink() {
+            system.read.push(path);
+        } else if let (Ok(text), Ok(target)) =
+            (std::fs::read_link(&path), std::fs::canonicalize(&path))
+        {
+            system.read.push(target);
+            system.links.push((text.into_os_string(), path));
+        }
+    }
+    system
+}
+
 /// Wrap a launch in the host's OS enforcer. Every launch kind comes through
 /// here — the protocol fixture, the managed worker, and both native forms —
 /// so the policy decides for all of them what happens when there is no
@@ -3299,10 +3339,29 @@ fn sandboxed_command(
             builder = builder.allow_read_write(dir);
         }
     }
+    // A launch with tool servers already reads the whole machine.
+    let system = if tool_servers {
+        SystemRuntime::default()
+    } else {
+        system_runtime(network)
+    };
+    for path in &system.read {
+        builder = builder.allow_read(path);
+    }
     let policy = builder.build();
-    let wrapped = enforcer
+    let mut wrapped = enforcer
         .wrap_command(executable.as_os_str(), arguments, &policy)
         .map_err(|error| LocalRunError::Sandbox(error.to_string()))?;
+    if !system.read.is_empty() {
+        let separator = wrapped.args.iter().position(|argument| argument == "--");
+        let separator = separator.unwrap_or(wrapped.args.len());
+        let mut extra: Vec<std::ffi::OsString> =
+            ["--dev", "/dev", "--proc", "/proc"].map(Into::into).into();
+        for (text, link) in system.links {
+            extra.extend(["--symlink".into(), text, link.into_os_string()]);
+        }
+        wrapped.args.splice(separator..separator, extra);
+    }
     let isolation = format!(
         "os_enforced:{}{}",
         enforcer.name(),

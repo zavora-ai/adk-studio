@@ -1082,7 +1082,7 @@ fn build_evidence(input: BuildEvidenceInput<'_>) -> Result<BuildEvidence, Pipeli
             snapshot_checksum: input.snapshot.snapshot_checksum.clone(),
             source_checksum: input.snapshot.source_checksum.clone(),
             dependency_lock_checksum: input.snapshot.dependency_lock.checksum.clone(),
-            toolchain: "rustc 1.95.0 / adk-rust 3.0.0".into(),
+            toolchain: "rustc 1.95.0 / adk-rust 3.1.0".into(),
             started_at: input.started_at,
             finished_at: input.finished_at,
         },
@@ -1659,7 +1659,7 @@ mod tests {
                 components: vec![SbomComponent {
                     kind: "library".into(),
                     name: "adk-rust".into(),
-                    version: "3.0.0".into(),
+                    version: "3.1.0".into(),
                     checksum_sha256: None,
                 }],
             },
