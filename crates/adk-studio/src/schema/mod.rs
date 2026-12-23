@@ -78,9 +78,9 @@ impl Provider {
     /// A model that exists on this provider, for a project that names none.
     pub fn default_model(self) -> &'static str {
         match self {
-            Provider::Gemini => "gemini-2.5-flash",
-            Provider::OpenAi => "gpt-5-mini",
-            Provider::Anthropic => "claude-sonnet-5",
+            Provider::Gemini => "gemini-3.8-flash",
+            Provider::OpenAi => adk_model::catalog::OPENAI_DEFAULT,
+            Provider::Anthropic => adk_model::catalog::ANTHROPIC_DEFAULT,
         }
     }
 }

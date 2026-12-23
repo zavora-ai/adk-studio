@@ -15,7 +15,7 @@ run agents, install [`adk-studio`](https://crates.io/crates/adk-studio) instead.
 
 ```toml
 [dependencies]
-adk-studio-core = "3.0"
+adk-studio-core = "3.1"
 serde_json = "1"
 uuid = { version = "1", features = ["v4"] }
 ```

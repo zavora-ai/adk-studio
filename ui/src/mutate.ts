@@ -39,7 +39,7 @@ function nodeFor(
 ): NodeSchema | null {
   const base = { id: id(), label: name, ports: [], config: {}, position: at };
   if (key === 'llm') {
-    return { ...base, kind: 'agent', agentKind: 'llm', model: 'gemini-2.5-flash', instruction: '', tools: [] };
+    return { ...base, kind: 'agent', agentKind: 'llm', model: 'gemini-3.8-flash', instruction: '', tools: [] };
   }
   if (key === 'trigger') return { ...base, kind: 'trigger', mode: 'manual' };
   // A router is a step that does nothing itself and chooses where to go
@@ -81,7 +81,7 @@ function nodeFor(
   }
   if (key === 'code_act') {
     return {
-      ...base, kind: 'agent', agentKind: 'code_act', model: 'gemini-2.5-flash',
+      ...base, kind: 'agent', agentKind: 'code_act', model: 'gemini-3.8-flash',
       instruction: '', tools: [], codeRuntime: 'python', maxErrorChars: 4096,
     };
   }
@@ -90,7 +90,7 @@ function nodeFor(
       ...base,
       kind: 'agent',
       agentKind: key as 'sequential' | 'parallel' | 'loop' | 'conditional' | 'llm_conditional',
-      model: key === 'llm_conditional' ? 'gemini-2.5-flash' : '',
+      model: key === 'llm_conditional' ? 'gemini-3.8-flash' : '',
       instruction: key === 'llm_conditional' ? 'Classify the input and return one route label.' : '',
       tools: [],
       sharedState: key === 'parallel' ? 'isolated' : null,
@@ -137,7 +137,7 @@ export function applyDrop(
         return { project: p, select: null, note: 'The team already has a coordinator.' };
       }
       next.team.coordinator = {
-        id: 'coordinator', label: 'Coordinator', model: 'gemini-2.5-flash',
+        id: 'coordinator', label: 'Coordinator', model: 'gemini-3.8-flash',
         instruction: `Coordinate this team. Delegate to the members available to you.`,
         position,
       };

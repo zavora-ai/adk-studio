@@ -11,7 +11,7 @@ support-desk/
   studio.layout.json    where things sit on the canvas
 ```
 
-> **Status: 3.0**, on [ADK-Rust 3.0](https://crates.io/crates/adk-rust). The 1.x Studio is at the
+> **Status: 3.1**, on [ADK-Rust 3.1](https://crates.io/crates/adk-rust). The 1.x Studio is at the
 > `v1.0.1` tag.
 
 ## What it does
@@ -32,7 +32,7 @@ support-desk/
 - **A builder inside Studio.** Ask for a change in plain language. The builder is an ADK-Rust
   agent that plans, edits the project through the same tools an external agent uses, fixes the
   findings it caused, and stops inside a token budget. You can steer it mid-run or stop it.
-- **Run what you designed, and talk to it.** Studio generates a native ADK-Rust 3.0 target,
+- **Run what you designed, and talk to it.** Studio generates a native ADK-Rust 3.1 target,
   builds it and runs it. Hold a conversation in the Console, in a terminal with `adk-studio run`,
   or from a coding agent with `studio_talk`; tool calls show as they happen, and you can steer a
   running turn or stop it. Scripted runs need no provider key.
@@ -94,7 +94,7 @@ endpoint offers, so you pick an id it has. A few things to know:
 - `OPENAI_BASE_URL` includes the `/v1`; `ANTHROPIC_BASE_URL` does not, as with the SDKs.
 - Through `OPENAI_BASE_URL`, Studio speaks Chat Completions only, which every compatible server has.
 - The library's templates name Claude models; on another endpoint, pick one of its models instead.
-  The builder uses `claude-opus-5-5` or `gpt-5-mini`; set `ADK_STUDIO_BUILDER_MODEL` to one the
+  The builder uses `claude-opus-5-5` or `gpt-6.2-sol`; set `ADK_STUDIO_BUILDER_MODEL` to one the
   endpoint offers.
 - Provider web search (**Searches the web**) runs on the provider's side, so most compatible
   servers do not offer it.
@@ -436,7 +436,7 @@ view, and MCP registration for the editor's agents. See [extension/README.md](ex
                        |
               adk-studio      local host: file store, findings, builder, run, HTTP API
                        |
-               ADK-Rust 3.0   agents, graph workflows, runner, models
+               ADK-Rust 3.1   agents, graph workflows, runner, models
 ```
 
 - `crates/adk-studio-core` has no ADK or infrastructure dependencies. It defines the project
@@ -456,12 +456,12 @@ Requirements: Rust 1.95, Node 20 or later.
 cargo build -p adk-studio
 ```
 
-ADK-Rust 3.0 and adk-ui 3.0 come from crates.io, and so do the projects Studio generates:
-exported code pins `=3.0.0`. To try Studio on an unreleased ADK-Rust, set `ADK_STUDIO_ADK_SOURCE`
+ADK-Rust 3.1 and adk-ui 3.0 come from crates.io, and so do the projects Studio generates:
+exported code pins `=3.1.0`. To try Studio on an unreleased ADK-Rust, set `ADK_STUDIO_ADK_SOURCE`
 to an adk-rust checkout: generated projects then build against it instead of crates.io.
 
 A project whose agent draws forms or charts builds from a second seed, `crates/adk-studio/builder-seed-genui/`,
-which adds `adk-surface` with `genui` and `adk-ui` (81 more crates, about 1 GB more build cache, a few minutes on
+which adds `adk-surface` with `genui` and `adk-ui` (80 more crates, about 1 GB more build cache, a few minutes on
 the first build). Both seeds' `Cargo.lock` files are regenerated with
 `scripts/regenerate-seed-locks.sh`, which keeps every version the base lock pins.
 

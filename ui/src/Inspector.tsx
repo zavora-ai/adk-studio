@@ -176,7 +176,7 @@ export function Inspector({ project, workflow, nodeId, memberId, findings, onCha
               const agentKind = event.target.value as AgentKind;
               update({
                 agentKind,
-                model: isModelAgent(agentKind) ? node.model || 'gemini-2.5-flash' : '',
+                model: isModelAgent(agentKind) ? node.model || 'gemini-3.8-flash' : '',
                 instruction: isModelAgent(agentKind) ? node.instruction : '',
                 sharedState: agentKind === 'parallel' ? node.sharedState ?? 'isolated' : null,
                 maxIterations: agentKind === 'loop' ? node.maxIterations ?? 3 : null,

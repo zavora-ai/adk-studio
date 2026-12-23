@@ -157,7 +157,7 @@ pub const SHARED_TARGET_DIR: &str = "cargo-target-native-adk3-v4";
 ///
 /// When it is set, the build directory gets a Cargo `[patch.crates-io]` table
 /// pointing every `adk-*` crate at the checkout. It is never part of the
-/// emitted source bundle: exported code pins `=3.0.0` from crates.io.
+/// emitted source bundle: exported code pins `=3.1.0` from crates.io.
 pub const ADK_SOURCE_ENV: &str = "ADK_STUDIO_ADK_SOURCE";
 
 fn adk_rust_checkout() -> Option<PathBuf> {
@@ -473,20 +473,20 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-adk-agent = { version = "=3.0.0", features = ["codeact", "team-tools"] }
-adk-codeact-monty = "=3.0.0"
-adk-core = "=3.0.0"
-adk-action = "=3.0.0"
-adk-graph = { version = "=3.0.0", features = ["action-full"] }
-adk-model = { version = "=3.0.0", features = ["gemini", "openai", "anthropic"] }
-adk-managed = "=3.0.0"
-adk-runner = "=3.0.0"
-adk-session = "=3.0.0"
-adk-tool = { version = "=3.0.0", features = ["mcp", "http-transport"] }
+adk-agent = { version = "=3.1.0", features = ["codeact", "team-tools"] }
+adk-codeact-monty = "=3.1.0"
+adk-core = "=3.1.0"
+adk-action = "=3.1.0"
+adk-graph = { version = "=3.1.0", features = ["action-full"] }
+adk-model = { version = "=3.1.0", features = ["gemini", "openai", "anthropic"] }
+adk-managed = "=3.1.0"
+adk-runner = "=3.1.0"
+adk-session = "=3.1.0"
+adk-tool = { version = "=3.1.0", features = ["mcp", "http-transport"] }
 anyhow = "=1.0.104"
 async-trait = "=0.1.92"
 get-size2 = "=0.10.1"
-serde_json = "=1.0.154"
+serde_json = "=1.0.157"
 tokio = { version = "=1.54.1", features = ["full"] }
 tokio-stream = "=0.1.19"
 uuid = { version = "=1.29.2", features = ["v4"] }
@@ -495,7 +495,7 @@ __GENUI__
 "#;
     let genui = match seed {
         Seed::Base => "",
-        Seed::Genui => "adk-surface = { version = \"=3.0.0\", features = [\"genui\"] }\nadk-ui = \"=3.0.0\"\n",
+        Seed::Genui => "adk-surface = { version = \"=3.1.0\", features = [\"genui\"] }\nadk-ui = \"=3.0.0\"\n",
     };
     render_template(MANIFEST, &[("__PACKAGE_NAME__", package_name), ("__GENUI__", genui)])
 }
@@ -3031,8 +3031,8 @@ mod tests {
     fn generated_manifest_has_no_credential_value() {
         let manifest = cargo_toml("studio_generated_target_test", Seed::Base);
         assert!(!manifest.contains("sk-"));
-        assert!(manifest.contains("adk-agent = { version = \"=3.0.0\""));
-        assert!(manifest.contains("adk-codeact-monty = \"=3.0.0\""));
+        assert!(manifest.contains("adk-agent = { version = \"=3.1.0\""));
+        assert!(manifest.contains("adk-codeact-monty = \"=3.1.0\""));
     }
 
     fn document_with_a_tool_server(
@@ -3104,7 +3104,7 @@ mod tests {
         assert!(emitted.contains(".strict_toolsets(true)"));
         // The generated project can build it.
         assert!(
-            cargo_toml("x", Seed::Base).contains("adk-tool = { version = \"=3.0.0\", features = [\"mcp\", \"http-transport\"] }")
+            cargo_toml("x", Seed::Base).contains("adk-tool = { version = \"=3.1.0\", features = [\"mcp\", \"http-transport\"] }")
         );
         assert!(SEED_LOCKFILE.contains("name = \"rmcp\""));
     }

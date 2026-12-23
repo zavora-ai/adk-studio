@@ -40,6 +40,20 @@ fn an_unpriced_model_yields_no_number_at_all() {
 }
 
 #[test]
+fn the_models_studio_starts_people_on_are_priced() {
+    for model in [
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
+        "claude-haiku-5-5",
+        "gemini-3.8-flash",
+        Provider::OpenAi.default_model(),
+    ] {
+        let rate = price(model).unwrap_or_else(|| panic!("{model} has no rate"));
+        assert!(rate.input > 0.0 && rate.output > rate.input, "{model}: {rate:?}");
+    }
+}
+
+#[test]
 fn local_inference_is_free_not_billed_at_a_fallback_rate() {
     let p = price("ollama/llama3").expect("local models are priced, at zero");
     assert_eq!(p.input, 0.0);
@@ -145,5 +159,5 @@ fn a_new_project_is_already_bounded() {
     let e = estimate(&ProjectSchema::new("default"));
     assert_eq!(e.agents.len(), 1);
     assert!(e.output > 0, "the output ceiling is reported");
-    assert!(e.cost.is_some(), "gemini-2.5-flash is priced");
+    assert!(e.cost.is_some(), "the default model is priced");
 }
